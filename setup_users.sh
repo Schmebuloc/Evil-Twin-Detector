@@ -5,11 +5,11 @@ apt-get update > /dev/null
 apt-get install -y linux-source-5.4.0 > /dev/null
 
 echo "[*] Extracting source code to root directory..."
-tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C ~/
+tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
 
 echo "[*] Injecting custom C files into the kernel tree..."
-cp ~/Evil-Twin-Detector/init.c ~/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/
-cp ~/Evil-Twin-Detector/recv.c ~/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/
+cp /root/Evil-Twin-Detector/init.c /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/
+cp /root/Evil-Twin-Detector/recv.c /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/
 
 echo "[*] Compiling the custom ath9k driver..."
 make -C /lib/modules/$(uname -r)/build M=/root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k modules -j$(nproc)
@@ -24,7 +24,7 @@ rmmod ath9k 2>/dev/null
 rmmod mac80211 2>/dev/null
 
 echo "[*] Loading custom hardware module..."
-insmod ~/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
+insmod /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
 sleep 2
 
 echo "[*] Connecting to target AP..."

@@ -13,7 +13,7 @@ sleep 2
 echo "[*] Bringing up Good AP interface..."
 ifconfig wlan0 192.168.1.1 up
 
-echo -e "interface=wlan0\ndriver=nl80211\nssid=Iliadis\nhw_mode=g\nchannel=6" > hostapd.conf
-hostapd -B hostapd.conf
+echo -e "interface=wlan0\ndriver=nl80211\nssid=Iliadis\nhw_mode=g\nchannel=6" > /root/Evil-Twin-Detector/hostapd.conf
+hostapd -B /root/Evil-Twin-Detector/hostapd.conf
 
 echo "[+] Good AP is broadcasting."
