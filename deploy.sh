@@ -1,19 +1,25 @@
 #!/bin/bash
 
-# Ensure the script is run with root privileges
-if [ "$EUID" -ne 0 ]; then
-  echo "Please run as root (sudo ./deploy.sh)"
-  exit
-fi
+echo "[*] Compiling bare-metal ath9k driver..."
+# Compile ONLY the ath9k folder
+make -C ~/linux-6.8.12 M=drivers/net/wireless/ath/ath9k -j$(nproc)
 
-echo "[*] Unloading active ath9k and mac80211 modules..."
-rmmod ath9k
-rmmod mac80211
+echo "[*] Tearing down active connections..."
+killall wpa_supplicant 2>/dev/null
+ifconfig wlan0 down
 
-echo "[*] Loading custom Evil Twin mac80211 module..."
-insmod net/mac80211/mac80211.ko
+echo "[*] Unloading standard hardware driver..."
+rmmod ath9k 2>/dev/null
+rmmod mac80211 2>/dev/null
 
-echo "[*] Reloading ath9k hardware driver..."
-modprobe ath9k
+echo "[*] Injecting custom WIDS hardware module..."
+insmod ~/linux-6.8.12/drivers/net/wireless/ath/ath9k/ath9k.ko
 
-echo "[+] Kernel bridge deployed successfully! Ready for Python engine."
+# Give the kernel a second to map the new memory rings
+sleep 2 
+
+echo "[*] Re-establishing Victim Connection..."
+ifconfig wlan0 192.168.1.2 up
+iw dev wlan0 connect "Iliadis"
+
+echo "[+] Bare-metal bridge online. Run Python script to begin detection."
