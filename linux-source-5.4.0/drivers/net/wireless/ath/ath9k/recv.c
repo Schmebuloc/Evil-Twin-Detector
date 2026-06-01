@@ -23,13 +23,34 @@
 
 #define SKB_CB_ATHBUF(__skb)	(*((struct ath_rxbuf **)__skb->cb))
 
-extern struct sock *nl_sk;
+/* ======================================================== */
+/* WIDS EVIL TWIN NETLINK BROADCASTER                       */
+/* ======================================================== */
+extern struct sock *wids_nl_sk; // Grab the pipe from init.c
 
-struct wids_alert {
-	unsigned char bssid[6];
-	unsigned short seq;
-	unsigned int tsf;
-} __attribute__((packed));
+// Function to blast the TSF to Python via string payload
+static void send_telemetry_to_python(u32 hw_tsf, u16 seq_num, u8 *bssid)
+{
+	struct sk_buff *skb_out;
+	struct nlmsghdr *nlh;
+	char msg_payload[64];
+	int msg_size;
+
+	if (!wids_nl_sk) return;
+
+	snprintf(msg_payload, sizeof(msg_payload), "BSSID:%pM,SEQ:%u,TSF:%u", bssid, seq_num, hw_tsf);
+	msg_size = strlen(msg_payload) + 1;
+
+	skb_out = nlmsg_new(msg_size, GFP_ATOMIC);
+	if (!skb_out) return;
+
+	nlh = nlmsg_put(skb_out, 0, 0, NLMSG_DONE, msg_size, 0);
+	strncpy(nlmsg_data(nlh), msg_payload, msg_size);
+
+	// Broadcast down the pipe (Multicast group 1)
+	nlmsg_multicast(wids_nl_sk, skb_out, 0, 1, GFP_ATOMIC);
+}
+/* ======================================================== */
 
 static inline bool ath9k_check_auto_sleep(struct ath_softc *sc)
 {
@@ -37,33 +58,6 @@ static inline bool ath9k_check_auto_sleep(struct ath_softc *sc)
 	       (sc->sc_ah->caps.hw_caps & ATH9K_HW_CAP_AUTOSLEEP);
 }
 
-
-
-
-extern struct sock *wids_nl_sk; // Grab the pipe from init.c
-
-// Function to blast the TSF to Python
-static void send_telemetry_to_python(u32 hw_tsf, u16 seq_num, u8 *bssid)
-{
-    struct sk_buff *skb_out;
-    struct nlmsghdr *nlh;
-    char msg_payload[64];
-    int msg_size;
-
-    if (!wids_nl_sk) return;
-
-    snprintf(msg_payload, sizeof(msg_payload), "BSSID:%pM,SEQ:%u,TSF:%u", bssid, seq_num, hw_tsf);
-    msg_size = strlen(msg_payload) + 1;
-
-    skb_out = nlmsg_new(msg_size, 0);
-    if (!skb_out) return;
-
-    nlh = nlmsg_put(skb_out, 0, 0, NLMSG_DONE, msg_size, 0);
-    strncpy(nlmsg_data(nlh), msg_payload, msg_size);
-
-    // Broadcast down the pipe (Multicast group 1)
-    nlmsg_multicast(wids_nl_sk, skb_out, 0, 1, GFP_ATOMIC);
-}
 /*
  * Setup and link descriptors.
  *
@@ -390,25 +384,6 @@ void ath_rx_cleanup(struct ath_softc *sc)
 		}
 	}
 }
-
-/*
- * Calculate the receive filter according to the
- * operating mode and state:
- *
- * o always accept unicast, broadcast, and multicast traffic
- * o maintain current state of phy error reception (the hal
- *   may enable phy error frames for noise immunity work)
- * o probe request frames are accepted only when operating in
- *   hostap, adhoc, or monitor modes
- * o enable promiscuous mode according to the interface state
- * o accept beacons:
- *   - when operating in adhoc mode so the 802.11 layer creates
- *     node table entries for peers,
- *   - when operating in station mode for collecting rssi data when
- *     the station is otherwise quiet, or
- *   - when operating as a repeater so we see repeater-sta beacons
- *   - when scanning
- */
 
 u32 ath_calcrxfilter(struct ath_softc *sc)
 {
@@ -886,16 +861,22 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 		RX_STAT_INC(sc, rx_len_err);
 		goto corrupt;
 	}
-                 /* --- WIDS EVIL TWIN HOOK START --- */
-        if (!is_phyerr && skb->data) {
-                hdr = (struct ieee80211_hdr *)skb->data;
-                if ((hdr->frame_control & cpu_to_le16(0x00FC)) == cpu_to_le16(0x0080)) {
-                        u32 raw_tsf = rx_stats->rs_tstamp;
-                        u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
-                        send_telemetry_to_python(raw_tsf, seq, hdr->addr3);
-                }
-        }
-                /* --- WIDS EVIL TWIN HOOK END --- */
+
+	/* ======================================================== */
+	/* WIDS EVIL TWIN HOOK                                      */
+	/* ======================================================== */
+	if (!is_phyerr && skb->data) {
+		hdr = (struct ieee80211_hdr *)skb->data;
+		
+		// Catch both Beacons (0x0080) and Probe Responses (0x0050)
+		if ((hdr->frame_control & cpu_to_le16(0x00FC)) == cpu_to_le16(0x0080) || 
+		    (hdr->frame_control & cpu_to_le16(0x00FC)) == cpu_to_le16(0x0050)) {
+				u32 raw_tsf = rx_stats->rs_tstamp;
+				u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
+				send_telemetry_to_python(raw_tsf, seq, hdr->addr3);
+		}
+	}
+	/* ======================================================== */
 
 	/* Only use status info from the last fragment */
 	if (rx_stats->rs_more)
