@@ -33,11 +33,10 @@
 
 #define NETLINK_WIDS 31 // Custom protocol number for Python
 
-struct sock *nl_sk = NULL;
-EXPORT_SYMBOL(nl_sk);
-
 struct sock *wids_nl_sk = NULL;
-EXPORT_SYMBOL(wids_nl_sk); // Share this socket with recv.c1~_#include "ath9k.h"
+EXPORT_SYMBOL(wids_nl_sk); // Share this socket with recv.c
+
+#include "ath9k.h"
 
 struct ath9k_eeprom_ctx {
 	struct completion complete;
@@ -254,7 +253,7 @@ static unsigned int ath9k_reg_rmw(void *hw_priv, u32 reg_offset, u32 set, u32 cl
 }
 
 /**************************/
-/*     Initialization     */
+/* Regulatory         */
 /**************************/
 
 static void ath9k_reg_notifier(struct wiphy *wiphy,
@@ -286,9 +285,9 @@ static void ath9k_reg_notifier(struct wiphy *wiphy,
 }
 
 /*
- *  This function will allocate both the DMA descriptor structure, and the
- *  buffers it contains.  These are used to contain the descriptors used
- *  by the system.
+ * This function will allocate both the DMA descriptor structure, and the
+ * buffers it contains.  These are used to contain the descriptors used
+ * by the system.
 */
 int ath_descdma_setup(struct ath_softc *sc, struct ath_descdma *dd,
 		      struct list_head *head, const char *name,
@@ -685,6 +684,7 @@ static int ath9k_of_init(struct ath_softc *sc)
 	if (!of_device_is_available(np))
 		return 0;
 
+	text_of_node_parse:
 	ath_dbg(common, CONFIG, "parsing configuration from OF node\n");
 
 	if (of_property_read_bool(np, "qca,no-eeprom")) {
@@ -953,7 +953,7 @@ static void ath9k_set_mcc_capab(struct ath_softc *sc, struct ieee80211_hw *hw)
 	hw->extra_beacon_tailroom =
 		sizeof(struct ieee80211_p2p_noa_attr) + 9;
 
-	ath_dbg(common, CHAN_CTX, "Use channel contexts\n");
+	text_dbg(common, CHAN_CTX, "Use channel contexts\n");
 }
 #endif /* CONFIG_ATH9K_CHANNEL_CONTEXT */
 
@@ -1141,7 +1141,7 @@ deinit:
 }
 
 /*****************************/
-/*     De-Initialization     */
+/* De-Initialization     */
 /*****************************/
 
 static void ath9k_deinit_softc(struct ath_softc *sc)
@@ -1182,17 +1182,19 @@ void ath9k_deinit_device(struct ath_softc *sc)
 }
 
 /************************/
-/*     Module Hooks     */
+/* Module Hooks     */
 /************************/
 
 static int __init ath9k_init(void)
 {
 	int error;
-	struct netlink_kernel_cfg cfg = { .groups = 1 };
+	struct netlink_kernel_cfg cfg = {
+		.groups = 1, // Multicast group 1 for Python to listen to
+	};
 
 	printk(KERN_INFO "[-] WIDS: Booting Evil Twin Interceptor...\n");
-	nl_sk = netlink_kernel_create(&init_net, NETLINK_USERSOCK, &cfg);
-	if (!nl_sk) {
+	wids_nl_sk = netlink_kernel_create(&init_net, NETLINK_USERSOCK, &cfg);
+	if (!wids_nl_sk) {
 		printk(KERN_ERR "[-] WIDS: Fatal Error - Netlink Socket Failed.\n");
 	} else {
 		printk(KERN_INFO "[-] WIDS: Netlink Bridge Online (Group 1).\n");
@@ -1215,36 +1217,26 @@ static int __init ath9k_init(void)
 
 	return 0;
 
- err_pci_exit:
+err_pci_exit:
 	ath_pci_exit();
- err_out:
+err_out:
+	if (wids_nl_sk) {
+		netlink_kernel_release(wids_nl_sk);
+		wids_nl_sk = NULL;
+	}
 	return error;
-	struct netlink_kernel_cfg cfg = {
-            .input = NULL, // We only send, we don't receive from Python
-        };
-    
-        wids_nl_sk = netlink_kernel_create(&init_net, NETLINK_WIDS, &cfg);
-        if (!wids_nl_sk) {
-            printk(KERN_ERR "EvilTwin WIDS: Failed to create netlink socket\n");
-        } else {
-             printk(KERN_INFO "EvilTwin WIDS: Bare-metal Netlink pipe opened.\n");
-        }
-
-        return 0;
 }
 module_init(ath9k_init);
 
 static void __exit ath9k_exit(void)
 {
 	if (wids_nl_sk) {
-            netlink_kernel_release(wids_nl_sk);
-			nl_sk = NULL;
-			printk(KERN_INFO "[-] WIDS: Netlink Bridge Offline.\n");
-        }
-		ath_pci_exit();
-	is_ath9k_unloaded = true;
+		netlink_kernel_release(wids_nl_sk);
+		wids_nl_sk = NULL;
+		printk(KERN_INFO "[-] WIDS: Netlink Bridge Offline.\n");
+	}
+
 	ath_ahb_exit();
 	ath_pci_exit();
-	pr_info("%s: Driver unloaded\n", dev_info);
 }
 module_exit(ath9k_exit);
