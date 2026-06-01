@@ -28,17 +28,17 @@
 /* ======================================================== */
 extern struct sock *wids_nl_sk; // Grab the pipe from init.c
 
-// Function to blast the TSF to Python via string payload
-static void send_telemetry_to_python(u32 hw_tsf, u16 seq_num, u8 *bssid)
+// Function to blast the telemetry to Python via string payload
+static void send_telemetry_to_python(u32 hw_tsf, u16 seq_num, u8 *bssid, u16 frame_len)
 {
 	struct sk_buff *skb_out;
 	struct nlmsghdr *nlh;
-	char msg_payload[64];
+	char msg_payload[80];
 	int msg_size;
 
 	if (!wids_nl_sk) return;
 
-	snprintf(msg_payload, sizeof(msg_payload), "BSSID:%pM,SEQ:%u,TSF:%u", bssid, seq_num, hw_tsf);
+	snprintf(msg_payload, sizeof(msg_payload), "BSSID:%pM,SEQ:%u,TSF:%u,LEN:%u", bssid, seq_num, hw_tsf, frame_len);
 	msg_size = strlen(msg_payload) + 1;
 
 	skb_out = nlmsg_new(msg_size, GFP_ATOMIC);
@@ -862,7 +862,7 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 		goto corrupt;
 	}
 
-	/* ======================================================== */
+/* ======================================================== */
 	/* WIDS EVIL TWIN HOOK                                      */
 	/* ======================================================== */
 	if (!is_phyerr && skb->data) {
@@ -873,7 +873,8 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 		    (hdr->frame_control & cpu_to_le16(0x00FC)) == cpu_to_le16(0x0050)) {
 				u32 raw_tsf = rx_stats->rs_tstamp;
 				u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
-				send_telemetry_to_python(raw_tsf, seq, hdr->addr3);
+				u16 frame_len = skb->len; // Εξαγωγή μήκους πακέτου για IE Check
+				send_telemetry_to_python(raw_tsf, seq, hdr->addr3, frame_len);
 		}
 	}
 	/* ======================================================== */
