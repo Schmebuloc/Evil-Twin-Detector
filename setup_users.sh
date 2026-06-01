@@ -28,7 +28,7 @@ insmod /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
 sleep 2
 
 echo "[*] Connecting to target AP..."
-ifconfig wlan0 192.168.1.2 up
+ifconfig wlan0 192.168.1.3 up
 iw dev wlan0 connect "Iliadis"
 
 echo "[+] Node armed and connected."
