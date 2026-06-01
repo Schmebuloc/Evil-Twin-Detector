@@ -1,12 +1,12 @@
 #!/bin/bash
 
 echo "[*] Tearing down interfaces..."
-killall hostapd wpa_supplicant 2>/dev/null
-rfkill unblock all
-ifconfig wlan0 down
+killall hostapd wpa_supplicant 2>/dev/null || true
+rfkill unblock all 2>/dev/null || true
+ifconfig wlan0 down || true
 
 echo "[*] Resetting kernel drivers..."
-rmmod ath9k 2>/dev/null
+rmmod ath9k 2>/dev/null || true
 modprobe ath9k
 sleep 2
 
