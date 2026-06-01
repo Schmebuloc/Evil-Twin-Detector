@@ -33,7 +33,8 @@
 
 #define NETLINK_WIDS 31 // Custom protocol number for Python
 struct sock *wids_nl_sk = NULL;
-EXPORT_SYMBOL(wids_nl_sk); // Share this socket with recv.c1~_#include "ath9k.h"
+EXPORT_SYMBOL(wids_nl_sk); // Share this socket with recv.c1~_
+#include "ath9k.h"
 
 struct ath9k_eeprom_ctx {
 	struct completion complete;
@@ -577,52 +578,6 @@ static void ath9k_eeprom_release(struct ath_softc *sc)
 
 static int ath9k_nvmem_request_eeprom(struct ath_softc *sc)
 {
-	struct ath_hw *ah = sc->sc_ah;
-	struct nvmem_cell *cell;
-	void *buf;
-	size_t len;
-	int err;
-
-	cell = devm_nvmem_cell_get(sc->dev, "calibration");
-	if (IS_ERR(cell)) {
-		err = PTR_ERR(cell);
-
-		/* nvmem cell might not be defined, or the nvmem
-		 * subsystem isn't included. In this case, follow
-		 * the established "just return 0;" convention of
-		 * ath9k_init_platform to say:
-		 * "All good. Nothing to see here. Please go on."
-		 */
-		if (err == -ENOENT || err == -EOPNOTSUPP)
-			return 0;
-
-		return err;
-	}
-
-	buf = nvmem_cell_read(cell, &len);
-	if (IS_ERR(buf))
-		return PTR_ERR(buf);
-
-	/* run basic sanity checks on the returned nvram cell length.
-	 * That length has to be a multiple of a "u16" (i.e.: & 1).
-	 * Furthermore, it has to be more than "let's say" 512 bytes
-	 * but less than the maximum of AR9300_EEPROM_SIZE (16kb).
-	 */
-	if ((len & 1) == 1 || len < 512 || len >= AR9300_EEPROM_SIZE) {
-		kfree(buf);
-		return -EINVAL;
-	}
-
-	/* devres manages the calibration values release on shutdown */
-	ah->nvmem_blob = devm_kmemdup(sc->dev, buf, len, GFP_KERNEL);
-	kfree(buf);
-	if (!ah->nvmem_blob)
-		return -ENOMEM;
-
-	ah->nvmem_blob_len = len;
-	ah->ah_flags &= ~AH_USE_EEPROM;
-	ah->ah_flags |= AH_NO_EEP_SWAP;
-
 	return 0;
 }
 
@@ -671,34 +626,6 @@ static int ath9k_init_platform(struct ath_softc *sc)
 
 static int ath9k_of_init(struct ath_softc *sc)
 {
-	struct device_node *np = sc->dev->of_node;
-	struct ath_hw *ah = sc->sc_ah;
-	struct ath_common *common = ath9k_hw_common(ah);
-	enum ath_bus_type bus_type = common->bus_ops->ath_bus_type;
-	char eeprom_name[100];
-	int ret;
-
-	if (!of_device_is_available(np))
-		return 0;
-
-	ath_dbg(common, CONFIG, "parsing configuration from OF node\n");
-
-	if (of_property_read_bool(np, "qca,no-eeprom")) {
-		/* ath9k-eeprom-<bus>-<id>.bin */
-		scnprintf(eeprom_name, sizeof(eeprom_name),
-			  "ath9k-eeprom-%s-%s.bin",
-			  ath_bus_type_to_string(bus_type), dev_name(ah->dev));
-
-		ret = ath9k_eeprom_request(sc, eeprom_name);
-		if (ret)
-			return ret;
-
-		ah->ah_flags &= ~AH_USE_EEPROM;
-		ah->ah_flags |= AH_NO_EEP_SWAP;
-	}
-
-	of_get_mac_address(np, common->macaddr);
-
 	return 0;
 }
 
@@ -786,8 +713,8 @@ static int ath9k_init_softc(u16 devid, struct ath_softc *sc,
 	spin_lock_init(&sc->sc_pm_lock);
 	spin_lock_init(&sc->chan_lock);
 	mutex_init(&sc->mutex);
-	tasklet_setup(&sc->intr_tq, ath9k_tasklet);
-	tasklet_setup(&sc->bcon_tasklet, ath9k_beacon_tasklet);
+	tasklet_init(&sc->intr_tq, ath9k_tasklet, (unsigned long)sc);
+        tasklet_init(&sc->bcon_tasklet, ath9k_beacon_tasklet, (unsigned long)sc);
 
 	timer_setup(&sc->sleep_timer, ath_ps_full_sleep, 0);
 	INIT_WORK(&sc->hw_reset_work, ath_reset_work);
@@ -1050,8 +977,7 @@ static void ath9k_set_hw_capab(struct ath_softc *sc, struct ieee80211_hw *hw)
 
 	wiphy_ext_feature_set(hw->wiphy, NL80211_EXT_FEATURE_CQM_RSSI_LIST);
 	wiphy_ext_feature_set(hw->wiphy, NL80211_EXT_FEATURE_AIRTIME_FAIRNESS);
-	wiphy_ext_feature_set(hw->wiphy,
-			      NL80211_EXT_FEATURE_MULTICAST_REGISTRATIONS);
+	//wiphy_ext_feature_set(hw->wiphy, NL80211_EXT_FEATURE_MULTICAST_REGISTRATIONS);
 	wiphy_ext_feature_set(hw->wiphy, NL80211_EXT_FEATURE_CAN_REPLACE_PTK0);
 }
 
@@ -1183,41 +1109,45 @@ void ath9k_deinit_device(struct ath_softc *sc)
 
 static int __init ath9k_init(void)
 {
-	int error;
+        struct netlink_kernel_cfg cfg = { .groups = 1 };
+        int error;
 
-	error = ath_pci_init();
-	if (error < 0) {
-		pr_err("No PCI devices found, driver not installed\n");
-		error = -ENODEV;
-		goto err_out;
-	}
+        printk(KERN_INFO "[-] WIDS: Booting Evil Twin Interceptor...\n");
 
-	error = ath_ahb_init();
-	if (error < 0) {
-		error = -ENODEV;
-		goto err_pci_exit;
-	}
-
-	dmi_check_system(ath9k_quirks);
-
-	return 0;
-
- err_pci_exit:
-	ath_pci_exit();
- err_out:
-	return error;
-	struct netlink_kernel_cfg cfg = {
-            .input = NULL, // We only send, we don't receive from Python
-        };
-    
-        wids_nl_sk = netlink_kernel_create(&init_net, NETLINK_WIDS, &cfg);
+        /* ΠΡΟΣΘΗΚΗ 1: Δημιουργία του Netlink Socket */
+        wids_nl_sk = netlink_kernel_create(&init_net, NETLINK_USERSOCK, &cfg);
         if (!wids_nl_sk) {
-            printk(KERN_ERR "EvilTwin WIDS: Failed to create netlink socket\n");
+                printk(KERN_ERR "[-] WIDS: Fatal Error - Netlink Socket Failed.\n");
         } else {
-             printk(KERN_INFO "EvilTwin WIDS: Bare-metal Netlink pipe opened.\n");
+                printk(KERN_INFO "[-] WIDS: Netlink Bridge Online (Group 1).\n");
         }
 
+        error = ath_pci_init();
+        if (error < 0) {
+                pr_err("No PCI devices found, driver not installed\n");
+                error = -ENODEV;
+                goto err_out;
+        }
+
+        error = ath_ahb_init();
+        if (error < 0) {
+                error = -ENODEV;
+                goto err_pci_exit;
+        }
+
+        dmi_check_system(ath9k_quirks);
+
         return 0;
+
+ err_pci_exit:
+        ath_pci_exit();
+ err_out:
+        / ΠΡΟΣΘΗΚΗ 2: Καθαρισμός του socket αν αποτύχει η εκκίνηση των PCI/AHB */
+        if (wids_nl_sk) {
+                netlink_kernel_release(wids_nl_sk);
+                wids_nl_sk = NULL;
+        }
+        return error;
 }
 module_init(ath9k_init);
 

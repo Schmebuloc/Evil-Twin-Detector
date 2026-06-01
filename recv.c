@@ -442,8 +442,9 @@ u32 ath_calcrxfilter(struct ath_softc *sc)
 	if (sc->cur_chandef.width != NL80211_CHAN_WIDTH_20_NOHT)
 		rfilt |= ATH9K_RX_FILTER_COMP_BAR;
 
+	/* Removed missing FIF_MCAST_ACTION flag for 5.4.0 compatibility */
 	if (sc->cur_chan->nvifs > 1 ||
-	    (sc->cur_chan->rxfilter & (FIF_OTHER_BSS | FIF_MCAST_ACTION))) {
+	    (sc->cur_chan->rxfilter & FIF_OTHER_BSS)) {
 		/* This is needed for older chips */
 		if (sc->sc_ah->hw_version.macVersion <= AR_SREV_VERSION_9160)
 			rfilt |= ATH9K_RX_FILTER_PROM;
@@ -464,7 +465,6 @@ u32 ath_calcrxfilter(struct ath_softc *sc)
 	spin_unlock_bh(&sc->chan_lock);
 
 	return rfilt;
-
 }
 
 void ath_startrecv(struct ath_softc *sc)
