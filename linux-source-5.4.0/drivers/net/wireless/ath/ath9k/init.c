@@ -32,6 +32,10 @@
 #include <linux/skbuff.h>
 
 #define NETLINK_WIDS 31 // Custom protocol number for Python
+
+struct sock *nl_sk = NULL;
+EXPORT_SYMBOL(nl_sk);
+
 struct sock *wids_nl_sk = NULL;
 EXPORT_SYMBOL(wids_nl_sk); // Share this socket with recv.c1~_#include "ath9k.h"
 
@@ -1184,6 +1188,15 @@ void ath9k_deinit_device(struct ath_softc *sc)
 static int __init ath9k_init(void)
 {
 	int error;
+	struct netlink_kernel_cfg cfg = { .groups = 1 };
+
+	printk(KERN_INFO "[-] WIDS: Booting Evil Twin Interceptor...\n");
+	nl_sk = netlink_kernel_create(&init_net, NETLINK_USERSOCK, &cfg);
+	if (!nl_sk) {
+		printk(KERN_ERR "[-] WIDS: Fatal Error - Netlink Socket Failed.\n");
+	} else {
+		printk(KERN_INFO "[-] WIDS: Netlink Bridge Online (Group 1).\n");
+	}
 
 	error = ath_pci_init();
 	if (error < 0) {
@@ -1225,7 +1238,10 @@ static void __exit ath9k_exit(void)
 {
 	if (wids_nl_sk) {
             netlink_kernel_release(wids_nl_sk);
+			nl_sk = NULL;
+			printk(KERN_INFO "[-] WIDS: Netlink Bridge Offline.\n");
         }
+		ath_pci_exit();
 	is_ath9k_unloaded = true;
 	ath_ahb_exit();
 	ath_pci_exit();
