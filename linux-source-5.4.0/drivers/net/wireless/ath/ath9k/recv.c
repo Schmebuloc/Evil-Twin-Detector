@@ -17,8 +17,19 @@
 #include <linux/dma-mapping.h>
 #include "ath9k.h"
 #include "ar9003_mac.h"
+#include <net/sock.h>
+#include <linux/netlink.h>
+#include <linux/skbuff.h>
 
 #define SKB_CB_ATHBUF(__skb)	(*((struct ath_rxbuf **)__skb->cb))
+
+extern struct sock *nl_sk;
+
+struct wids_alert {
+	unsigned char bssid[6];
+	unsigned short seq;
+	unsigned int tsf;
+} __attribute__((packed));
 
 static inline bool ath9k_check_auto_sleep(struct ath_softc *sc)
 {
@@ -27,9 +38,7 @@ static inline bool ath9k_check_auto_sleep(struct ath_softc *sc)
 }
 
 
-#include <net/sock.h>
-#include <linux/netlink.h>
-#include <linux/skbuff.h>
+
 
 extern struct sock *wids_nl_sk; // Grab the pipe from init.c
 
@@ -846,6 +855,7 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 	struct ieee80211_hdr *hdr;
 	bool discard_current = sc->rx.discard_next;
 	bool is_phyerr;
+	
 
 	/*
 	 * Discard corrupt descriptors which are marked in
