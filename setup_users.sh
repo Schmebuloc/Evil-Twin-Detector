@@ -1,18 +1,19 @@
 #!/bin/bash
 set -e # Σταμάτα το script αν αποτύχει οποιαδήποτε εντολή
 
-# Λήψη της IP ως όρισμα. Αν δεν δοθεί, παίρνει προεπιλογή την .2
 TARGET_IP=$1
 if [ -z "$TARGET_IP" ]; then
     TARGET_IP="192.168.1.2"
 fi
+MODE=${2:-station}
+CHANNEL=${CHANNEL:-6}
 
 echo "[*] Fixing Ubuntu package manager frontend..."
 export DEBIAN_FRONTEND=noninteractive
 
 echo "[*] Downloading missing kernel source code (5.4.0)..."
 apt-get update > /dev/null 2>&1
-apt-get install -yq linux-source-5.4.0 > /dev/null 2>&1
+apt-get install -yq build-essential linux-headers-$(uname -r) linux-source-5.4.0 > /dev/null 2>&1
 
 echo "[*] Extracting source code to root directory..."
 tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
@@ -29,16 +30,33 @@ killall wpa_supplicant 2>/dev/null || true
 rfkill unblock all 2>/dev/null || true
 ifconfig wlan0 down || true
 
-echo "[*] Unloading default default drivers..."
+echo "[*] Unloading default ath9k driver..."
 rmmod ath9k 2>/dev/null || true
-rmmod mac80211 2>/dev/null || true
+modprobe cfg80211 2>/dev/null || true
+modprobe mac80211 2>/dev/null || true
+modprobe ath 2>/dev/null || true
+modprobe ath9k_hw 2>/dev/null || true
+modprobe ath9k_common 2>/dev/null || true
 
 echo "[*] Loading custom hardware module..."
 insmod /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
 sleep 2
 
-echo "[*] Connecting to target AP with IP $TARGET_IP..."
-ifconfig wlan0 $TARGET_IP up
-iw dev wlan0 connect "Iliadis"
-
-echo "[+] Node armed and connected."
+if [ "$MODE" = "monitor" ]; then
+    echo "[*] Setting detector node to passive monitor mode on channel $CHANNEL..."
+    ifconfig wlan0 down || true
+    iw dev wlan0 set type monitor
+    ifconfig wlan0 up
+    iw dev wlan0 set channel "$CHANNEL"
+    echo "[+] Detector armed in monitor mode."
+elif [ "$MODE" = "station" ]; then
+    echo "[*] Connecting to target AP with IP $TARGET_IP..."
+    ifconfig wlan0 down || true
+    iw dev wlan0 set type managed 2>/dev/null || true
+    ifconfig wlan0 $TARGET_IP up
+    iw dev wlan0 connect "Iliadis"
+    echo "[+] Node armed and connected."
+else
+    echo "[-] Unknown mode: $MODE (expected station or monitor)"
+    exit 1
+fi

@@ -30,20 +30,24 @@ static inline bool ath9k_check_auto_sleep(struct ath_softc *sc)
 #include <net/sock.h>
 #include <linux/netlink.h>
 #include <linux/skbuff.h>
+#include <linux/string.h>
 
 extern struct sock *wids_nl_sk; // Grab the pipe from init.c
 
-// Function to blast the TSF to Python
-static void send_telemetry_to_python(u32 hw_tsf, u16 seq_num, u8 *bssid)
+// Function to send beacon telemetry to Python
+static void send_telemetry_to_python(u64 hw_tsf, u16 seq_num, u8 *bssid,
+				     u16 frame_len)
 {
     struct sk_buff *skb_out;
     struct nlmsghdr *nlh;
-    char msg_payload[64];
+    char msg_payload[128];
     int msg_size;
 
     if (!wids_nl_sk) return;
 
-    snprintf(msg_payload, sizeof(msg_payload), "BSSID:%pM,SEQ:%u,TSF:%u", bssid, seq_num, hw_tsf);
+    snprintf(msg_payload, sizeof(msg_payload),
+	     "BSSID:%pM,SEQ:%u,TSF:%llu,LEN:%u",
+	     bssid, seq_num, (unsigned long long)hw_tsf, frame_len);
     msg_size = strlen(msg_payload) + 1;
 
     skb_out = nlmsg_new(msg_size, 0);
@@ -876,17 +880,6 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 		RX_STAT_INC(sc, rx_len_err);
 		goto corrupt;
 	}
-                 /* --- WIDS EVIL TWIN HOOK START --- */
-        if (!is_phyerr && skb->data) {
-                hdr = (struct ieee80211_hdr *)skb->data;
-                if ((hdr->frame_control & cpu_to_le16(0x00FC)) == cpu_to_le16(0x0080)) {
-                        u32 raw_tsf = rx_stats->rs_tstamp;
-                        u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
-                        send_telemetry_to_python(raw_tsf, seq, hdr->addr3);
-                }
-        }
-                /* --- WIDS EVIL TWIN HOOK END --- */
-
 	/* Only use status info from the last fragment */
 	if (rx_stats->rs_more)
 		return 0;
@@ -904,6 +897,14 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 	hdr = (struct ieee80211_hdr *) (skb->data + ah->caps.rx_status_len);
 
 	ath9k_process_tsf(rx_stats, rx_status, tsf);
+	/* --- WIDS EVIL TWIN HOOK START --- */
+	if (ieee80211_is_beacon(hdr->frame_control)) {
+		u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
+
+		send_telemetry_to_python(rx_status->mactime, seq, hdr->addr3,
+					 rx_stats->rs_datalen);
+	}
+	/* --- WIDS EVIL TWIN HOOK END --- */
 	ath_debug_stat_rx(sc, rx_stats);
 
 	/*

@@ -1,4 +1,5 @@
 #!/bin/bash
+EVIL_BSSID=${1:-7c:c3:a1:a8:0b:60}
 
 echo "[*] Tearing down interfaces..."
 killall hostapd wpa_supplicant 2>/dev/null || true
@@ -13,7 +14,7 @@ sleep 2
 echo "[*] Bringing up Evil AP interface..."
 ifconfig wlan0 192.168.1.1 up
 
-echo -e "interface=wlan0\ndriver=nl80211\nssid=Iliadis\nhw_mode=g\nchannel=6\nbssid=7c:c3:a1:a8:0b:60" > /root/Evil-Twin-Detector/hostapd_evil.conf
+echo -e "interface=wlan0\ndriver=nl80211\nssid=Iliadis\nhw_mode=g\nchannel=6\nbssid=$EVIL_BSSID" > /root/Evil-Twin-Detector/hostapd_evil.conf
 hostapd -B /root/Evil-Twin-Detector/hostapd_evil.conf
 
-echo "[+] Evil Twin AP is broadcasting."
+echo "[+] Evil Twin AP is broadcasting as $EVIL_BSSID."
