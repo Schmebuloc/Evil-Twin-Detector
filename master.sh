@@ -10,7 +10,7 @@ USER2="${USER2:-node080}" # The Traffic Generator
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_NAME="$(basename "$PROJECT_DIR")"
 REMOTE_DIR="/root/$PROJECT_NAME"
-SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
+SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
 chmod +x "$PROJECT_DIR"/*.sh
