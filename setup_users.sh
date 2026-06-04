@@ -26,12 +26,16 @@ echo "[*] Compiling the custom ath9k driver..."
 make -C /lib/modules/$(uname -r)/build M=/root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k modules -j$(nproc)
 
 echo "[*] Tearing down default interfaces..."
+pkill -f Live_Detector.py 2>/dev/null || true
 killall wpa_supplicant 2>/dev/null || true
 rfkill unblock all 2>/dev/null || true
-ifconfig wlan0 down || true
+for IFACE in $(iw dev 2>/dev/null | awk '/Interface/ {print $2}'); do
+    ip link set "$IFACE" down 2>/dev/null || true
+done
+ifconfig wlan0 down 2>/dev/null || true
 
 echo "[*] Unloading default ath9k driver..."
-rmmod ath9k 2>/dev/null || true
+modprobe -r ath9k 2>/dev/null || rmmod ath9k 2>/dev/null || true
 modprobe cfg80211 2>/dev/null || true
 modprobe mac80211 2>/dev/null || true
 modprobe ath 2>/dev/null || true
@@ -39,7 +43,11 @@ modprobe ath9k_hw 2>/dev/null || true
 modprobe ath9k_common 2>/dev/null || true
 
 echo "[*] Loading custom hardware module..."
-insmod /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
+if lsmod | grep -q '^ath9k '; then
+    echo "[!] ath9k is already loaded; continuing with the loaded driver."
+else
+    insmod /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
+fi
 sleep 2
 
 if [ "$MODE" = "monitor" ]; then

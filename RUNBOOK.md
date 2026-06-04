@@ -1,169 +1,181 @@
 # Evil Twin Detector Runbook
 
-## What Changed
-
-This bundle is intended to be run as a complete directory named `Evil-Twin-Detector`.
-
-Key fixes:
-
-- `master.sh` can run from any location and deploys this whole folder.
-- `init.c` no longer has the malformed comment that would break kernel compilation.
-- `init.c` and `Live_Detector.py` both use Netlink protocol `31`.
-- `recv.c` sends `BSSID`, `SEQ`, `TSF`, and `LEN`, matching what `Live_Detector.py` parses.
-- The detector node is configured in passive monitor mode on channel `6`.
-- The evil AP can spoof the real good AP BSSID dynamically.
-- `deploy_from_windows.ps1` is included for Windows PowerShell/OpenSSH environments.
+This directory is intended to be deployed as `Evil-Twin-Detector` on the NITOS gateway and testbed nodes.
 
 ## Node Roles
 
-Default roles in both deployment scripts:
+Default roles:
 
 - Good AP: `node084`
 - Evil AP: `node086`
 - Detector: `node079`
-- Traffic generator: `node080`
+- Client / traffic node: `node080`
 
-Override them if your reservation uses different nodes.
-
-## Run From Linux, WSL, Git Bash, Or Testbed Gateway
-
-Run this from the parent directory that contains `Evil-Twin-Detector`, or from inside the folder. The script now handles both.
-
-```bash
-cd /path/to/Evil-Twin-Detector
-chmod +x *.sh
-./master.sh
-```
-
-Override nodes:
+Override them if your reservation uses different nodes:
 
 ```bash
 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
 ```
 
-## Run From Windows PowerShell
+## What The Current Version Fixes
 
-Run this from the bundle folder:
+- `master.sh` deploys the whole folder and excludes `.git`, logs, CSV files, Python cache, and local kernel-source folders.
+- `master.sh` starts the detector with the Good AP BSSID as the target filter.
+- `master.sh` writes both `detector.log` and `detector.csv` on the detector node.
+- `setup_users.sh` handles the case where `ath9k` is already loaded from a previous run.
+- `init.c` uses Netlink protocol `31` and has the malformed comment fixed.
+- `recv.c` sends `BSSID`, `SEQ`, `TSF`, and `LEN`, matching the Python parser.
+- `Live_Detector.py` groups repeated alerts, prints rolling summaries, and writes CSV evidence.
 
-```powershell
-cd C:\path\to\Evil-Twin-Detector
-.\deploy_from_windows.ps1
+## Connect To NITOS
+
+From Kali:
+
+```bash
+ssh -o PubkeyAcceptedKeyTypes=+ssh-rsa Chrysomallis@nitlab3.inf.uth.gr
 ```
 
-Override nodes:
+Then:
 
-```powershell
-.\deploy_from_windows.ps1 -Good node084 -Evil node086 -Detector node079 -Traffic node080
+```bash
+cd ~/Evil-Twin-Detector
+chmod +x *.sh
 ```
 
-## View Results
+## Run The Full Experiment
 
-The detector is started in the background on the detector node.
+```bash
+GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+```
+
+Optional detector tuning:
+
+```bash
+SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+```
+
+At the end you want:
+
+```text
+[+] DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE.
+```
+
+## Watch Results
+
+Live log:
 
 ```bash
 ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
 ```
 
-You should see lines like:
-
-```text
-[*] Ενεργοποίηση Live Παρακολούθησης μέσω Netlink Bridge...
-[+] Νέο AP καταγράφηκε: aa:bb:cc:dd:ee:ff | Baseline Size: 123 bytes
-[!!!] ΠΡΟΕΙΔΟΠΟΙΗΣΗ (SEQ): ...
-[!!!] ΚΡΙΣΙΜΟ (TSF JUMP): ...
-```
-
-Also check kernel messages on the detector:
+CSV evidence:
 
 ```bash
-ssh root@node079 "dmesg | tail -80"
+ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
 ```
 
-Look for:
+Expected target-BSSID evidence:
 
 ```text
-WIDS: Booting Evil Twin Interceptor
-WIDS: Netlink Bridge Online
+[*] Live Detector starting
+[*] Target BSSID filter: 7c:c3:a1:a8:0b:60
+[new] 7c:c3:a1:a8:0b:60 baseline_len=91
+[MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
+[summary]
+  7c:c3:a1:a8:0b:60 packets=3318 alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
 ```
 
-## Run Live Detector v2
+For the report, the strongest result is:
 
-`Live_Detector.py` is the original working detector. Keep it as the fallback.
-`Live_Detector_v2.py` adds target filtering, CSV logging, rolling summaries, and a simple rogue probability score.
+- the target BSSID has many packets
+- the target BSSID has many alerts
+- `rolling_score=100`
+- `severity=HIGH`
+- `top_events` includes `SEQ_REPLAY_OR_REVERSAL` or `SEQ_LARGE_JUMP`
 
-Stop the old detector on the detector node:
+## Interpret Events
+
+- `SEQ_REPLAY_OR_REVERSAL`: sequence numbers went backwards. This is strong evidence when two APs use the same BSSID.
+- `SEQ_LARGE_JUMP`: sequence numbers jumped unusually far forward.
+- `TSF_JUMP`: beacon timestamps jumped too far.
+- `IE_LEN_CHANGE`: beacon frame length changed compared with the previous beacon from that BSSID.
+
+Repeated sequence reversals for the same BSSID are the clearest evil-twin signal in this experiment.
+
+## Run Detector Manually
+
+Stop any existing detector:
 
 ```bash
 ssh root@node079 "pkill -f Live_Detector.py || true"
 ```
 
-Start v2 for the experiment target BSSID:
+Start the detector for the experiment target:
 
 ```bash
-ssh root@node079 "cd /root/Evil-Twin-Detector && nohup python3 -u Live_Detector_v2.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector_v2.csv > detector_v2.log 2>&1 < /dev/null &"
+ssh root@node079 "cd /root/Evil-Twin-Detector && nohup python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv > detector.log 2>&1 < /dev/null &"
 ```
 
-Watch the cleaner live output:
+Watch it:
 
 ```bash
-ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector_v2.log"
+ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
 ```
 
-View CSV evidence:
+## Manual Node Checks
+
+Detector node:
 
 ```bash
-ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector_v2.csv"
+ssh root@node079 "pgrep -af Live_Detector.py; iw dev; tail -20 /root/Evil-Twin-Detector/detector.log"
 ```
 
-## If It Fails
-
-Common checks:
+Good AP:
 
 ```bash
-ssh root@node079 "ls -l /root/Evil-Twin-Detector"
-ssh root@node079 "lsmod | grep ath9k"
-ssh root@node079 "ip link show wlan0"
-ssh root@node079 "iw dev wlan0 info"
-ssh root@node079 "tail -120 /root/Evil-Twin-Detector/detector.log"
-ssh root@node079 "dmesg | tail -120"
+ssh root@node084 "pgrep -af hostapd; iw dev; cat /sys/class/net/wlan0/address"
 ```
 
-If `master.sh` fails before SSH:
+Evil AP:
 
-- Make sure you are running it in a shell that can resolve `node084`, `node086`, `node079`, and `node080`.
-- If `node084` does not resolve, run from the testbed gateway or VPN shell.
+```bash
+ssh root@node086 "pgrep -af hostapd; iw dev"
+```
+
+Client:
+
+```bash
+ssh root@node080 "iw dev; iw dev wlan0 link; ip a"
+```
+
+## Troubleshooting
+
+If node names do not resolve, run from `nitlab3`, not from Kali directly.
+
+If Git clone fails because of certificates on `nitlab3`:
+
+```bash
+GIT_SSL_NO_VERIFY=true git clone --depth 1 https://github.com/Schmebuloc/Evil-Twin-Detector.git
+```
 
 If compilation fails:
 
-- Check whether the node kernel is actually `5.4.x`:
-
 ```bash
 ssh root@node079 "uname -r"
-```
-
-- Check whether the headers and source exist:
-
-```bash
 ssh root@node079 "ls /lib/modules/\$(uname -r)/build"
 ssh root@node079 "ls /usr/src/linux-source-5.4.0.tar.bz2"
 ```
 
-If detector log is empty:
-
-- Confirm the detector node is in monitor mode on channel `6`:
+If the detector log is empty:
 
 ```bash
 ssh root@node079 "iw dev wlan0 info"
-```
-
-- Confirm the custom driver loaded:
-
-```bash
 ssh root@node079 "dmesg | grep WIDS"
+ssh root@node079 "tail -120 /root/Evil-Twin-Detector/detector.log"
 ```
 
-- Restart the detector manually:
+If `ath9k.ko: File exists` appears again:
 
 ```bash
-ssh root@node079 "cd /root/Evil-Twin-Detector && pkill -f Live_Detector.py || true && nohup python3 -u Live_Detector.py > detector.log 2>&1 < /dev/null &"
+ssh root@node079 "pkill -f Live_Detector.py || true; killall wpa_supplicant hostapd 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true; modprobe -r ath9k 2>/dev/null || rmmod ath9k 2>/dev/null || true; lsmod | grep ath9k || true"
 ```

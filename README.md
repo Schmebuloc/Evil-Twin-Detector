@@ -1,0 +1,132 @@
+# Evil Twin Detector
+
+Practical Evil Twin detection assistant for an ath9k-based NITOS testbed experiment.
+
+The project monitors beacon telemetry exported from a modified `ath9k` driver through Netlink and detects suspicious behavior when a legitimate AP and evil AP broadcast under the same SSID/BSSID.
+
+## Node Roles
+
+Default experiment layout:
+
+| Role | Node |
+| --- | --- |
+| Good AP | `node084` |
+| Evil AP | `node086` |
+| Detector | `node079` |
+| Client / traffic node | `node080` |
+
+Override these with environment variables when running `master.sh`.
+
+## Files
+
+- `master.sh`: deploys the project to all nodes and starts the experiment.
+- `setup_good_ap.sh`: starts the legitimate AP.
+- `setup_evil_ap.sh`: starts the evil AP with optional spoofed BSSID argument.
+- `setup_users.sh`: compiles/loads the modified ath9k driver and configures monitor or station mode.
+- `init.c`, `recv.c`: modified ath9k source files.
+- `Live_Detector.py`: main detector with target filtering, grouped alerts, rolling summaries, and CSV evidence.
+- `Live_Detector_v2.py`: compatibility wrapper that runs `Live_Detector.py`.
+- `RUNBOOK.md`: troubleshooting and manual run commands.
+
+## Run From NITOS
+
+Connect to the NITOS server first:
+
+```bash
+ssh -o PubkeyAcceptedKeyTypes=+ssh-rsa Chrysomallis@nitlab3.inf.uth.gr
+```
+
+Clone or update the project on `nitlab3`:
+
+```bash
+git clone https://github.com/Schmebuloc/Evil-Twin-Detector.git
+cd Evil-Twin-Detector
+```
+
+If already cloned:
+
+```bash
+cd Evil-Twin-Detector
+git pull
+```
+
+Run the full deployment:
+
+```bash
+chmod +x *.sh
+GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+```
+
+`master.sh` automatically reads the Good AP hardware BSSID, starts the detector with that BSSID as the target filter, and writes:
+
+```text
+/root/Evil-Twin-Detector/detector.log
+/root/Evil-Twin-Detector/detector.csv
+```
+
+Watch the result:
+
+```bash
+ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
+```
+
+View CSV evidence:
+
+```bash
+ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
+```
+
+## Manual Run Order
+
+If you prefer separate terminals:
+
+Detector node:
+
+```bash
+cd /root/Evil-Twin-Detector
+python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv
+```
+
+Good AP node:
+
+```bash
+cd /root/Evil-Twin-Detector
+./setup_good_ap.sh
+cat /sys/class/net/wlan0/address
+```
+
+Evil AP node:
+
+```bash
+cd /root/Evil-Twin-Detector
+./setup_evil_ap.sh 7c:c3:a1:a8:0b:60
+```
+
+Client node:
+
+```bash
+cd /root/Evil-Twin-Detector
+./setup_users.sh 192.168.1.3 station
+iw dev wlan0 link
+```
+
+## Live Detector Output
+
+The improved detector groups repeated alerts, so the log should be much quieter than the first prototype. Useful examples:
+
+```text
+[MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
+[summary]
+  7c:c3:a1:a8:0b:60 packets=3318 alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
+```
+
+Expected useful evidence:
+
+```text
+SEQ_LARGE_JUMP
+SEQ_REPLAY_OR_REVERSAL
+TSF_JUMP
+IE_LEN_CHANGE
+```
+
+Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity.
