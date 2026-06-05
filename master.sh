@@ -5,7 +5,7 @@ set -euo pipefail
 GOOD="${GOOD:-node084}"
 EVIL="${EVIL:-node086}"
 USER1="${USER1:-node079}" # The Detector
-USER2="${USER2:-node080}" # The Traffic Generator
+USER2="${USER2:-node080}" # Optional traffic generator; run with USER2= to skip.
 DETECTOR_LOG="${DETECTOR_LOG:-detector.log}"
 DETECTOR_CSV="${DETECTOR_CSV:-detector.csv}"
 SUMMARY_INTERVAL="${SUMMARY_INTERVAL:-10}"
@@ -38,7 +38,7 @@ chmod +x "$PACKAGE_DIR"/*.sh
 
 echo "[*] Teleporting project files to all nodes..."
 pids=()
-for NODE in "$GOOD" "$EVIL" "$USER1" "$USER2"; do
+for NODE in "$GOOD" "$EVIL" "$USER1" ${USER2:+"$USER2"}; do
     scp "${SSH_OPTS[@]}" -r "$PACKAGE_DIR" "root@$NODE:/root/" &
     pids+=("$!")
 done
@@ -52,7 +52,7 @@ if [ "$failed" -ne 0 ]; then
     exit 1
 fi
 
-for NODE in "$GOOD" "$EVIL" "$USER1" "$USER2"; do
+for NODE in "$GOOD" "$EVIL" "$USER1" ${USER2:+"$USER2"}; do
     ssh "${SSH_OPTS[@]}" "root@$NODE" "rm -rf '$REMOTE_DIR/.git' '$REMOTE_DIR/__pycache__'; chmod +x '$REMOTE_DIR'/*.sh"
 done
 echo "[+] Teleport complete!"
@@ -80,8 +80,12 @@ ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
 echo "[*] Starting Evil Twin AP on $EVIL using spoofed BSSID $GOOD_BSSID..."
 ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
 
-echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
-ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+if [ -n "$USER2" ]; then
+    echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
+    ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+else
+    echo "[*] No traffic generator node set; skipping client setup."
+fi
 
 echo ""
 echo "================================================="

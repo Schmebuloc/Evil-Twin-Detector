@@ -1,4 +1,13 @@
 #!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+if ! command -v hostapd >/dev/null 2>&1; then
+    echo "[*] hostapd is missing; installing it..."
+    apt-get update >/dev/null 2>&1
+    apt-get install -yq hostapd >/dev/null 2>&1
+fi
 
 echo "[*] Tearing down interfaces..."
 killall hostapd wpa_supplicant 2>/dev/null || true

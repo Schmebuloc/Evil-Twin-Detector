@@ -1115,7 +1115,7 @@ static int __init ath9k_init(void)
         printk(KERN_INFO "[-] WIDS: Booting Evil Twin Interceptor...\n");
 
         /* ΠΡΟΣΘΗΚΗ 1: Δημιουργία του Netlink Socket */
-        wids_nl_sk = netlink_kernel_create(&init_net, NETLINK_USERSOCK, &cfg);
+        wids_nl_sk = netlink_kernel_create(&init_net, NETLINK_WIDS, &cfg);
         if (!wids_nl_sk) {
                 printk(KERN_ERR "[-] WIDS: Fatal Error - Netlink Socket Failed.\n");
         } else {
@@ -1142,7 +1142,7 @@ static int __init ath9k_init(void)
  err_pci_exit:
         ath_pci_exit();
  err_out:
-        / ΠΡΟΣΘΗΚΗ 2: Καθαρισμός του socket αν αποτύχει η εκκίνηση των PCI/AHB */
+        /* Cleanup the socket if PCI/AHB initialization fails. */
         if (wids_nl_sk) {
                 netlink_kernel_release(wids_nl_sk);
                 wids_nl_sk = NULL;

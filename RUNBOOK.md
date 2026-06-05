@@ -9,7 +9,7 @@ Default roles:
 - Good AP: `node084`
 - Evil AP: `node086`
 - Detector: `node079`
-- Client / traffic node: `node080`
+- Client / traffic node: `node080` optional
 
 Override them if your reservation uses different nodes:
 
@@ -17,12 +17,20 @@ Override them if your reservation uses different nodes:
 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
 ```
 
+Three-node run, with no client:
+
+```bash
+GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
 ## What The Current Version Fixes
 
 - `master.sh` deploys the whole folder and excludes `.git`, logs, CSV files, Python cache, and local kernel-source folders.
 - `master.sh` starts the detector with the Good AP BSSID as the target filter.
 - `master.sh` writes both `detector.log` and `detector.csv` on the detector node.
+- `master.sh` can skip the traffic/client node when `USER2=` is set.
 - `setup_users.sh` handles the case where `ath9k` is already loaded from a previous run.
+- `setup_good_ap.sh` and `setup_evil_ap.sh` install `hostapd` when it is missing and stop on real failures.
 - `init.c` uses Netlink protocol `31` and has the malformed comment fixed.
 - `recv.c` sends `BSSID`, `SEQ`, `TSF`, and `LEN`, matching the Python parser.
 - `Live_Detector.py` groups repeated alerts, prints rolling summaries, and writes CSV evidence.
@@ -46,6 +54,12 @@ chmod +x *.sh
 
 ```bash
 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+```
+
+For a three-node reservation:
+
+```bash
+GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 Optional detector tuning:
@@ -72,6 +86,13 @@ CSV evidence:
 
 ```bash
 ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
+```
+
+Save evidence to the NITOS gateway:
+
+```bash
+scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
+scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
 ```
 
 Expected target-BSSID evidence:
@@ -139,7 +160,7 @@ ssh root@node084 "pgrep -af hostapd; iw dev; cat /sys/class/net/wlan0/address"
 Evil AP:
 
 ```bash
-ssh root@node086 "pgrep -af hostapd; iw dev"
+ssh root@node086 "pgrep -af hostapd; iw dev; cat /root/Evil-Twin-Detector/hostapd_evil.conf"
 ```
 
 Client:

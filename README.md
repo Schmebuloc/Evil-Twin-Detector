@@ -57,6 +57,12 @@ chmod +x *.sh
 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
 ```
 
+Run with only three nodes by leaving `USER2` empty. This is enough for beacon-based detection because the detector does not require a client to see AP beacons:
+
+```bash
+GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
 `master.sh` automatically reads the Good AP hardware BSSID, starts the detector with that BSSID as the target filter, and writes:
 
 ```text
@@ -74,6 +80,13 @@ View CSV evidence:
 
 ```bash
 ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
+```
+
+Save evidence from the detector node back to `nitlab3`:
+
+```bash
+scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
+scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
 ```
 
 ## Manual Run Order
@@ -109,6 +122,8 @@ cd /root/Evil-Twin-Detector
 ./setup_users.sh 192.168.1.3 station
 iw dev wlan0 link
 ```
+
+Skip the client node when running a three-node experiment.
 
 ## Live Detector Output
 

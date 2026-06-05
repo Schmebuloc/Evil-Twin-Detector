@@ -1,5 +1,14 @@
 #!/bin/bash
+set -euo pipefail
+
 EVIL_BSSID=${1:-7c:c3:a1:a8:0b:60}
+export DEBIAN_FRONTEND=noninteractive
+
+if ! command -v hostapd >/dev/null 2>&1; then
+    echo "[*] hostapd is missing; installing it..."
+    apt-get update >/dev/null 2>&1
+    apt-get install -yq hostapd >/dev/null 2>&1
+fi
 
 echo "[*] Tearing down interfaces..."
 killall hostapd wpa_supplicant 2>/dev/null || true

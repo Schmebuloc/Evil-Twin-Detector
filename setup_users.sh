@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e # Σταμάτα το script αν αποτύχει οποιαδήποτε εντολή
+set -e # Stop if any command fails.
 
 TARGET_IP=$1
 if [ -z "$TARGET_IP" ]; then
