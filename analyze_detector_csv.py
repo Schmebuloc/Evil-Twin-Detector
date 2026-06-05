@@ -9,6 +9,7 @@ This is intentionally dependency-free so it can run on the NITOS gateway:
 import argparse
 import csv
 import math
+import os
 from collections import Counter, defaultdict
 
 
@@ -60,6 +61,44 @@ def fmt_counter(counter, limit=5):
     if not counter:
         return "none"
     return ", ".join("{}:{}".format(name, count) for name, count in counter.most_common(limit))
+
+
+def load_metadata(csv_path, meta_path):
+    if meta_path:
+        candidates = [meta_path]
+    else:
+        csv_dir = os.path.dirname(os.path.abspath(csv_path))
+        candidates = [os.path.join(csv_dir, "experiment_meta.txt")]
+
+    for candidate in candidates:
+        if not candidate or not os.path.exists(candidate):
+            continue
+        metadata = {}
+        with open(candidate, encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                metadata[key.strip().lstrip("\ufeff")] = value.strip()
+        metadata["_path"] = candidate
+        return metadata
+    return {}
+
+
+def is_control_run(metadata, args):
+    if args.expect_control:
+        return True
+    return metadata.get("run_evil") == "0"
+
+
+def has_critical_sequence_evidence(bucket):
+    return bool(
+        bucket["events"].get("SEQ_REPLAY_OR_REVERSAL")
+        or bucket["events"].get("SEQ_LARGE_JUMP")
+        or bucket["events"].get("TSF_JUMP")
+        or bucket["events"].get("IE_HASH_CHANGE")
+    )
 
 
 def new_bucket():
@@ -136,6 +175,8 @@ def load_rows(path, target_bssid):
 
 
 def analyze(path, args):
+    metadata = load_metadata(path, args.meta)
+    control_run = is_control_run(metadata, args)
     rows = load_rows(path, args.target_bssid)
     by_bssid = defaultdict(lambda: defaultdict(new_bucket))
     phase_first_time = {}
@@ -153,6 +194,18 @@ def analyze(path, args):
     print("Detector CSV analysis")
     print("file: {}".format(path))
     print("rows: {}".format(len(rows)))
+    if metadata:
+        print("meta: {}".format(metadata.get("_path")))
+        print(
+            "run_evil={} good_node={} evil_node={} detector_node={}".format(
+                metadata.get("run_evil", "unknown"),
+                metadata.get("good_node", "unknown"),
+                metadata.get("evil_node", "unknown"),
+                metadata.get("detector_node", "unknown"),
+            )
+        )
+    elif args.expect_control:
+        print("run_evil=0 (forced by --expect-control)")
     if args.target_bssid:
         print("target_bssid: {}".format(args.target_bssid.lower()))
     print("phases: {}".format(fmt_counter(phase_counts)))
@@ -218,7 +271,37 @@ def analyze(path, args):
     for bssid in sorted(by_bssid):
         baseline = by_bssid[bssid].get("BASELINE", new_bucket())
         monitor = by_bssid[bssid].get("MONITOR", new_bucket())
-        if baseline["rows"] == 0 and monitor["rows"] > 0:
+        monitor_alert_rate = bucket_alert_rate(monitor)
+        if control_run:
+            if baseline["rows"] == 0:
+                print(
+                    "- {}: control run has no baseline rows; rerun with DETECTOR_CSV_MODE=all.".format(
+                        bssid
+                    )
+                )
+            elif baseline["alerts"] > 0:
+                print(
+                    "- {}: control baseline has {} alerts ({:.1f}%); check stale APs or thresholds.".format(
+                        bssid, baseline["alerts"], bucket_alert_rate(baseline)
+                    )
+                )
+            elif (
+                monitor["alerts"] <= args.control_max_alerts
+                and monitor_alert_rate <= args.control_alert_rate
+                and not has_critical_sequence_evidence(monitor)
+            ):
+                print(
+                    "- {}: good-only control stayed clean; monitor alerts={} ({:.1f}%), critical sequence evidence=none.".format(
+                        bssid, monitor["alerts"], monitor_alert_rate
+                    )
+                )
+            else:
+                print(
+                    "- {}: control monitor has {} alerts ({:.1f}%); inspect for stale Evil AP or tune thresholds.".format(
+                        bssid, monitor["alerts"], monitor_alert_rate
+                    )
+                )
+        elif baseline["rows"] == 0 and monitor["rows"] > 0:
             print(
                 "- {}: monitor alerts are present, but this CSV has no baseline rows; "
                 "rerun through master.sh with DETECTOR_CSV_MODE=all for report-grade proof.".format(
@@ -247,6 +330,27 @@ def build_parser():
     parser = argparse.ArgumentParser(description="Analyze detector.csv evidence.")
     parser.add_argument("csv_path", help="Path to detector.csv")
     parser.add_argument("--target-bssid", help="Only analyze one BSSID.")
+    parser.add_argument(
+        "--meta",
+        help="Path to experiment_meta.txt. Defaults to experiment_meta.txt beside the CSV.",
+    )
+    parser.add_argument(
+        "--expect-control",
+        action="store_true",
+        help="Interpret the run as a good-only false-positive control.",
+    )
+    parser.add_argument(
+        "--control-alert-rate",
+        type=float,
+        default=1.0,
+        help="Maximum acceptable monitor alert rate for a good-only control run.",
+    )
+    parser.add_argument(
+        "--control-max-alerts",
+        type=int,
+        default=10,
+        help="Maximum acceptable monitor alert count for a good-only control run.",
+    )
     parser.add_argument(
         "--verdict-score",
         type=int,
