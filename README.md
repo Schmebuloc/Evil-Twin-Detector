@@ -27,6 +27,7 @@ Override these with environment variables when running `master.sh`.
 - `Live_Detector.py`: main detector with target filtering, grouped alerts, rolling summaries, and CSV evidence.
 - `Live_Detector_v2.py`: compatibility wrapper that runs `Live_Detector.py`.
 - `analyze_detector_csv.py`: summarizes detection delay, event counts, baseline alerts, and clock/RSSI evidence from `detector.csv`.
+- `evaluate_runs.py`: combines multiple saved experiment CSV/meta files into one report-ready evaluation table.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 
 ## Run From NITOS
@@ -124,6 +125,8 @@ Analyze the CSV evidence:
 ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
 ```
 
+When `experiment_meta.txt` is beside `detector.csv`, the analyzer automatically detects whether the run was an attack run or a `RUN_EVIL=0` good-only control.
+
 For report-grade evidence, `BASELINE` should have rows with zero or very few alerts. If baseline alerts are high, rerun after cleanup because the baseline was probably contaminated by a previous AP process.
 
 Save evidence from the detector node back to `nitlab3`:
@@ -132,6 +135,16 @@ Save evidence from the detector node back to `nitlab3`:
 scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
 scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
 scp root@node079:/root/Evil-Twin-Detector/experiment_meta.txt ~/detector_node079_meta.txt
+```
+
+After saving multiple runs, generate a report table:
+
+```bash
+python3 evaluate_runs.py \
+  attack_clean=~/attack_clean_baseline_node088.csv \
+  attack_node072=~/attack_node072_good_node088_detector.csv \
+  control_node072=~/control_good_only_node072_detector.csv \
+  --markdown ~/evil_twin_results.md
 ```
 
 ## Manual Run Order
@@ -194,8 +207,12 @@ TSF_RX_JITTER
 TSF_JITTER_VARIANCE
 CLOCK_FIT_RESIDUAL
 CLOCK_SKEW_SHIFT
+NEW_BEACON_STREAM
+LIKELY_ROGUE_STREAM
 ```
 
 Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, RSSI swings, TSF/RX-time jitter, clock-fit residuals, clock-skew shifts, and IE hash changes add extra confidence.
 
 The rolling score is now a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity, instead of simply summing repeated alerts.
+
+The detector also tracks beacon streams inside a claimed BSSID. A stream seen during baseline is labeled `baseline_like`; a new monitor-phase stream can become `likely_rogue` after enough packets. This identifies the suspicious over-the-air stream, not the NITOS node name directly.

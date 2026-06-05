@@ -49,6 +49,7 @@ Keep `EVIL=node086` in the control command if that node was used in a previous a
 - `recv.c` sends `BSSID`, `SEQ`, `TSF`, `LEN`, `RSSI`, `NOISE`, `RXNS`, and `IEHASH`, matching the Python parser.
 - `Live_Detector.py` groups repeated alerts, prints rolling summaries, writes CSV evidence, and reports clock-fit slope/skew metrics.
 - `analyze_detector_csv.py` summarizes detection delay, baseline false positives, event counts, RSSI, and clock evidence from `detector.csv`.
+- `evaluate_runs.py` combines saved attack/control CSVs into one report-ready evaluation table.
 
 ## Connect To NITOS
 
@@ -137,6 +138,8 @@ Analyze the CSV evidence on the detector node:
 ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
 ```
 
+The analyzer automatically reads `experiment_meta.txt` beside `detector.csv`. For `RUN_EVIL=0`, it interprets the result as a good-only false-positive control instead of attack evidence.
+
 Save evidence to the NITOS gateway:
 
 ```bash
@@ -151,6 +154,28 @@ Analyze saved evidence from the NITOS gateway:
 cd ~/Evil-Twin-Detector
 python3 analyze_detector_csv.py ~/detector_node079.csv --target-bssid 7c:c3:a1:a8:0b:60
 ```
+
+## Build Evaluation Table
+
+After saving attack and control evidence files, combine them:
+
+```bash
+cd ~/Evil-Twin-Detector
+python3 evaluate_runs.py \
+  attack_clean=~/attack_clean_baseline_node088.csv \
+  attack_node072=~/attack_node072_good_node088_detector.csv \
+  control_node072=~/control_good_only_node072_detector.csv \
+  --markdown ~/evil_twin_results.md
+```
+
+Expected verdicts:
+
+```text
+PASS_ATTACK
+PASS_CONTROL
+```
+
+If a run shows `BASELINE_NOISY`, do not use it as primary report evidence unless you explain the contamination or threshold issue.
 
 Expected target-BSSID evidence:
 
@@ -186,10 +211,14 @@ For the report, the strongest result is:
 - `TSF_RX_JITTER` / `TSF_JITTER_VARIANCE`: TSF progression does not match detector receive-time progression.
 - `CLOCK_FIT_RESIDUAL`: linear TSF-vs-receive-time fit has high residual error.
 - `CLOCK_SKEW_SHIFT`: fitted TSF-vs-receive-time slope moved away from the baseline clock skew.
+- `NEW_BEACON_STREAM`: a second beacon sequence/TSF/RSSI track appeared for the same claimed BSSID.
+- `LIKELY_ROGUE_STREAM`: a monitor-phase stream not seen during baseline has enough packets to be treated as the likely rogue source.
 
 Repeated sequence reversals for the same BSSID are the clearest evil-twin signal in this experiment.
 
 The rolling score is a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity so a single noisy feature is less likely to dominate the final verdict.
+
+For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, and `stream_match_cost`. The detector can identify a likely rogue over-the-air stream, but it does not know the NITOS node name unless you compare it with the experiment metadata.
 
 ## Run Detector Manually
 

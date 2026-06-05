@@ -98,6 +98,8 @@ def has_critical_sequence_evidence(bucket):
         or bucket["events"].get("SEQ_LARGE_JUMP")
         or bucket["events"].get("TSF_JUMP")
         or bucket["events"].get("IE_HASH_CHANGE")
+        or bucket["events"].get("NEW_BEACON_STREAM")
+        or bucket["events"].get("LIKELY_ROGUE_STREAM")
     )
 
 
@@ -115,6 +117,8 @@ def new_bucket():
         "first_high_time": None,
         "first_verdict_score_time": None,
         "events": Counter(),
+        "stream_roles": Counter(),
+        "stream_ids": Counter(),
         "rssi": [],
         "clock_rms_us": [],
         "clock_skew_ppm": [],
@@ -140,6 +144,12 @@ def add_row(bucket, row, verdict_score):
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
     bucket["events"].update(events)
+    stream_role = row.get("stream_role") or ""
+    stream_id = row.get("stream_id") or ""
+    if stream_role:
+        bucket["stream_roles"][stream_role] += 1
+    if stream_id:
+        bucket["stream_ids"]["{}:{}".format(stream_id, stream_role or "unknown")] += 1
     bucket["rssi"].append(parse_float(row.get("rssi")))
     bucket["clock_rms_us"].append(parse_float(row.get("clock_rms_us")))
     bucket["clock_skew_ppm"].append(parse_float(row.get("clock_skew_ppm")))
@@ -241,6 +251,13 @@ def analyze(path, args):
                 )
             )
             print("    top_events: {}".format(fmt_counter(bucket["events"])))
+            if bucket["stream_roles"]:
+                print(
+                    "    stream_roles: {} stream_ids: {}".format(
+                        fmt_counter(bucket["stream_roles"]),
+                        fmt_counter(bucket["stream_ids"]),
+                    )
+                )
             print(
                 "    rssi_avg={} rssi_range={}..{} clock_rms_avg_us={} "
                 "clock_rms_max_us={} clock_skew_avg_ppm={} clock_skew_range_ppm={}..{}".format(

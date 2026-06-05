@@ -125,6 +125,8 @@ def rolling_score(state):
     critical_bonus = 0
     if "SEQ_REPLAY_OR_REVERSAL" in recent_features or "SEQ_LARGE_JUMP" in recent_features:
         critical_bonus = 20
+    if "LIKELY_ROGUE_STREAM" in recent_features:
+        critical_bonus = max(critical_bonus, 25)
 
     fused = (0.55 * avg_score) + (0.25 * alert_density) + diversity_bonus + critical_bonus
     return min(int(round(fused)), 100)
@@ -181,6 +183,149 @@ def update_ie_hash_model(state, ie_hash, phase, args):
         state["baseline_ie_hash"] = dominant_hash
 
 
+def bounded_abs(value, maximum):
+    return min(abs(value), maximum)
+
+
+def stream_rssi_mean(stream):
+    values = [value for value in stream["rssi_samples"] if value is not None]
+    return mean(values) if values else None
+
+
+def stream_role(stream, phase, args):
+    if stream["baseline_packets"] > 0:
+        return "baseline_like"
+    if phase == "MONITOR" and stream["packets"] >= args.stream_min_packets:
+        return "likely_rogue"
+    return "new_stream"
+
+
+def format_streams(state, args):
+    if not state.get("streams"):
+        return "none"
+    parts = []
+    for stream in state["streams"]:
+        role = stream_role(stream, "MONITOR", args)
+        rssi_avg = stream_rssi_mean(stream)
+        rssi_text = "n/a" if rssi_avg is None else "{:.1f}".format(rssi_avg)
+        parts.append(
+            "s{id}:{role}/pkts={packets}/base={baseline}/rssi={rssi}".format(
+                id=stream["id"],
+                role=role,
+                packets=stream["packets"],
+                baseline=stream["baseline_packets"],
+                rssi=rssi_text,
+            )
+        )
+    return ";".join(parts)
+
+
+def create_stream(stream_id, sample, phase, now):
+    stream = {
+        "id": stream_id,
+        "created_phase": phase,
+        "first_seen": now,
+        "last_seen": now,
+        "last_seq": sample["seq"],
+        "last_tsf": sample["tsf"],
+        "last_rx_ns": sample.get("rx_ns"),
+        "last_len": sample["frame_len"],
+        "last_ie_hash": sample.get("ie_hash"),
+        "packets": 0,
+        "baseline_packets": 0,
+        "monitor_packets": 0,
+        "seq_errors": 0,
+        "rssi_samples": deque(maxlen=30),
+        "ie_hash_counts": Counter(),
+    }
+    update_stream(stream, sample, phase, now)
+    return stream
+
+
+def update_stream(stream, sample, phase, now):
+    stream["packets"] += 1
+    if phase == "BASELINE":
+        stream["baseline_packets"] += 1
+    elif phase == "MONITOR":
+        stream["monitor_packets"] += 1
+    stream["last_seen"] = now
+    stream["last_seq"] = sample["seq"]
+    stream["last_tsf"] = sample["tsf"]
+    stream["last_rx_ns"] = sample.get("rx_ns")
+    stream["last_len"] = sample["frame_len"]
+    stream["last_ie_hash"] = sample.get("ie_hash")
+    stream["rssi_samples"].append(sample.get("rssi"))
+    if sample.get("ie_hash"):
+        stream["ie_hash_counts"][sample["ie_hash"]] += 1
+
+
+def stream_match_cost(stream, sample, args):
+    cost = 0.0
+    delta_seq = sequence_delta(sample["seq"], stream["last_seq"])
+    if delta_seq <= 0:
+        cost += 80 + bounded_abs(delta_seq, 80)
+    elif delta_seq <= args.stream_seq_window:
+        cost += delta_seq
+    else:
+        cost += min(delta_seq, 120)
+
+    delta_tsf = abs(sample["tsf"] - stream["last_tsf"])
+    if delta_tsf < args.stream_min_tsf_us or delta_tsf > args.stream_max_tsf_us:
+        cost += 25
+
+    rssi = sample.get("rssi")
+    avg_rssi = stream_rssi_mean(stream)
+    if rssi is not None and avg_rssi is not None:
+        cost += min(abs(rssi - avg_rssi), 35)
+
+    ie_hash = sample.get("ie_hash")
+    if ie_hash and stream["ie_hash_counts"]:
+        dominant_hash, _count = dominant_counter_value(stream["ie_hash_counts"])
+        if dominant_hash and ie_hash != dominant_hash:
+            cost += 25
+
+    if sample["frame_len"] != stream["last_len"]:
+        cost += 15
+
+    return cost
+
+
+def assign_stream(state, sample, phase, now, args):
+    if not state["streams"]:
+        stream = create_stream(0, sample, phase, now)
+        state["streams"].append(stream)
+        return stream, [], 0.0
+
+    ranked = [
+        (stream_match_cost(stream, sample, args), stream)
+        for stream in state["streams"]
+    ]
+    ranked.sort(key=lambda item: item[0])
+    best_cost, best_stream = ranked[0]
+
+    events = []
+    if (
+        phase == "MONITOR"
+        and best_cost >= args.stream_new_cost
+        and len(state["streams"]) < args.max_streams
+    ):
+        best_stream = create_stream(len(state["streams"]), sample, phase, now)
+        state["streams"].append(best_stream)
+        events.append("NEW_BEACON_STREAM")
+        best_cost = 0.0
+    else:
+        delta_seq = sequence_delta(sample["seq"], best_stream["last_seq"])
+        if delta_seq <= 0 or delta_seq > args.stream_seq_window:
+            best_stream["seq_errors"] += 1
+        update_stream(best_stream, sample, phase, now)
+
+    role = stream_role(best_stream, phase, args)
+    if role == "likely_rogue":
+        events.append("LIKELY_ROGUE_STREAM")
+
+    return best_stream, events, best_cost
+
+
 def open_csv(path):
     handle = open(path, "a", newline="", encoding="utf-8")
     writer = csv.DictWriter(
@@ -207,6 +352,12 @@ def open_csv(path):
             "clock_slope",
             "clock_skew_ppm",
             "baseline_clock_skew_ppm",
+            "stream_id",
+            "stream_role",
+            "stream_packets",
+            "stream_baseline_packets",
+            "stream_rssi_avg",
+            "stream_match_cost",
             "events",
             "score",
             "severity",
@@ -397,7 +548,7 @@ def print_summary(ap_data, target_bssids, args, phase):
             "  {bssid} phase={phase} packets={packets} alerts={alerts} "
             "baseline_alerts={baseline_alerts} monitor_alerts={monitor_alerts} "
             "rolling_score={score} severity={severity} top_events={top_events} "
-            "top_features={top_features}".format(
+            "top_features={top_features} streams={streams}".format(
                 bssid=bssid,
                 phase=phase,
                 packets=state["packets"],
@@ -408,6 +559,7 @@ def print_summary(ap_data, target_bssids, args, phase):
                 severity=severity(score),
                 top_events=format_top_events(state["event_counts"]),
                 top_features=format_top_events(state["feature_counts"]),
+                streams=format_streams(state, args),
             ),
             flush=True,
         )
@@ -432,19 +584,35 @@ def maybe_print_verdict(bssid, state, args):
 
     print(
         "[verdict] EVIL_TWIN_DETECTED bssid={bssid} monitor_alerts={alerts} "
-        "rolling_score={score} top_events={events} top_features={features}".format(
+        "rolling_score={score} top_events={events} top_features={features} streams={streams}".format(
             bssid=bssid,
             alerts=state["monitor_alerts"],
             score=score,
             events=format_top_events(state["event_counts"]),
             features=format_top_events(state["feature_counts"]),
+            streams=format_streams(state, args),
         ),
         flush=True,
     )
     state["verdict_printed"] = True
 
 
-def write_csv_row(writer, now, phase, bssid, sample, delta_seq, delta_tsf, metrics, state, events, score):
+def write_csv_row(
+    writer,
+    now,
+    phase,
+    bssid,
+    sample,
+    delta_seq,
+    delta_tsf,
+    metrics,
+    stream,
+    state,
+    events,
+    score,
+    args,
+):
+    rssi_avg = stream_rssi_mean(stream) if stream else None
     writer.writerow(
         {
             "wall_time": "{:.6f}".format(now),
@@ -468,6 +636,12 @@ def write_csv_row(writer, now, phase, bssid, sample, delta_seq, delta_tsf, metri
             "clock_slope": metrics.get("clock_slope", ""),
             "clock_skew_ppm": metrics.get("clock_skew_ppm", ""),
             "baseline_clock_skew_ppm": metrics.get("baseline_clock_skew_ppm", ""),
+            "stream_id": stream["id"] if stream else "",
+            "stream_role": stream_role(stream, phase, args) if stream else "",
+            "stream_packets": stream["packets"] if stream else "",
+            "stream_baseline_packets": stream["baseline_packets"] if stream else "",
+            "stream_rssi_avg": "{:.2f}".format(rssi_avg) if rssi_avg is not None else "",
+            "stream_match_cost": metrics.get("stream_match_cost", ""),
             "events": "+".join(events),
             "score": score,
             "severity": severity(score),
@@ -574,15 +748,18 @@ def detect(args):
                     "baseline_ie_hash": None,
                     "baseline_clock_skews": deque(maxlen=args.clock_window),
                     "baseline_clock_skew_ppm": None,
+                    "streams": [],
                     "pending_events": defaultdict(lambda: {"count": 0}),
                     "last_print_by_event": {},
                     "verdict_printed": False,
                 }
+                assign_stream(ap_data[bssid], sample, phase, now, args)
                 update_ie_hash_model(ap_data[bssid], sample.get("ie_hash"), phase, args)
                 print("[new] {} baseline_len={}".format(bssid, frame_len), flush=True)
                 continue
 
             state = ap_data[bssid]
+            stream, stream_events, stream_cost = assign_stream(state, sample, phase, now, args)
             delta_seq = sequence_delta(seq, state["last_seq"])
             delta_tsf = abs(tsf - state["last_tsf"])
             previous_len = state["last_len"]
@@ -592,6 +769,10 @@ def detect(args):
             )
             score = min(score + optional_score, 100)
             events.extend(optional_events)
+            if stream_events:
+                events.extend(stream_events)
+                score = min(score + args.stream_weight * len(stream_events), 100)
+            metrics["stream_match_cost"] = "{:.3f}".format(stream_cost)
 
             state["packets"] += 1
             if events:
@@ -636,9 +817,11 @@ def detect(args):
                     delta_seq,
                     delta_tsf,
                     metrics,
+                    stream,
                     state,
                     events,
                     score,
+                    args,
                 )
                 csv_handle.flush()
 
@@ -807,6 +990,48 @@ def build_parser():
         type=int,
         default=20,
         help="Score contribution for clock-fit residual anomalies.",
+    )
+    parser.add_argument(
+        "--max-streams",
+        type=int,
+        default=3,
+        help="Maximum beacon source streams tracked per claimed BSSID.",
+    )
+    parser.add_argument(
+        "--stream-min-packets",
+        type=int,
+        default=5,
+        help="Monitor packets required before a new stream is labeled likely rogue.",
+    )
+    parser.add_argument(
+        "--stream-seq-window",
+        type=int,
+        default=8,
+        help="Expected maximum sequence-number delta inside one beacon stream.",
+    )
+    parser.add_argument(
+        "--stream-new-cost",
+        type=float,
+        default=95.0,
+        help="Match-cost threshold for creating a new beacon stream.",
+    )
+    parser.add_argument(
+        "--stream-min-tsf-us",
+        type=float,
+        default=70000.0,
+        help="Minimum expected TSF gap within one beacon stream.",
+    )
+    parser.add_argument(
+        "--stream-max-tsf-us",
+        type=float,
+        default=150000.0,
+        help="Maximum expected TSF gap within one beacon stream.",
+    )
+    parser.add_argument(
+        "--stream-weight",
+        type=int,
+        default=20,
+        help="Score contribution for new or likely rogue beacon stream evidence.",
     )
     parser.add_argument(
         "--verdict-alerts",
