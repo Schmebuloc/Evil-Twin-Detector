@@ -82,6 +82,12 @@ def new_bucket():
     }
 
 
+def bucket_alert_rate(bucket):
+    if not bucket["rows"]:
+        return 0.0
+    return 100.0 * bucket["alerts"] / bucket["rows"]
+
+
 def add_row(bucket, row, verdict_score):
     wall_time = parse_float(row.get("wall_time"))
     score = parse_int(row.get("score")) or 0
@@ -161,7 +167,7 @@ def analyze(path, args):
         print("BSSID {}".format(bssid))
         for phase in sorted(by_bssid[bssid]):
             bucket = by_bssid[bssid][phase]
-            alert_rate = 100.0 * bucket["alerts"] / bucket["rows"] if bucket["rows"] else 0.0
+            alert_rate = bucket_alert_rate(bucket)
             avg_score = bucket["score_sum"] / bucket["rows"] if bucket["rows"] else 0.0
             rssi_min, rssi_max = value_range(bucket["rssi"])
             skew_min, skew_max = value_range(bucket["clock_skew_ppm"])
@@ -212,12 +218,25 @@ def analyze(path, args):
     for bssid in sorted(by_bssid):
         baseline = by_bssid[bssid].get("BASELINE", new_bucket())
         monitor = by_bssid[bssid].get("MONITOR", new_bucket())
-        if baseline["alerts"] == 0 and monitor["alerts"] > 0:
-            print("- {}: clean baseline and monitor-phase alerts; good attack evidence.".format(bssid))
-        elif baseline["alerts"] > 0:
+        if baseline["rows"] == 0 and monitor["rows"] > 0:
             print(
-                "- {}: baseline has {} alerts; check false positives before claiming detection.".format(
-                    bssid, baseline["alerts"]
+                "- {}: monitor alerts are present, but this CSV has no baseline rows; "
+                "rerun through master.sh with DETECTOR_CSV_MODE=all for report-grade proof.".format(
+                    bssid
+                )
+            )
+        elif baseline["rows"] > 0 and baseline["alerts"] == 0 and monitor["alerts"] > 0:
+            print("- {}: clean baseline and monitor-phase alerts; good attack evidence.".format(bssid))
+        elif baseline["rows"] > 0 and baseline["alerts"] > 0:
+            print(
+                "- {}: baseline has {} alerts ({:.1f}%); check false positives before claiming detection.".format(
+                    bssid, baseline["alerts"], bucket_alert_rate(baseline)
+                )
+            )
+        elif baseline["rows"] > 0 and monitor["rows"] > 0 and monitor["alerts"] == 0:
+            print(
+                "- {}: baseline and monitor stayed clean; useful good-only false-positive control evidence.".format(
+                    bssid
                 )
             )
         elif monitor["alerts"] == 0:

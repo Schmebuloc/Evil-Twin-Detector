@@ -64,12 +64,23 @@ Run with only three nodes by leaving `USER2` empty. This is enough for beacon-ba
 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
+Run a good-only false-positive control by skipping the Evil AP:
+
+```bash
+RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
+```
+
+`master.sh` validates active node roles before deployment. If the same node is accidentally assigned twice, it exits before changing any node state.
+
 `master.sh` automatically reads the Good AP hardware BSSID, starts the detector with that BSSID as the target filter, and writes:
 
 ```text
 /root/Evil-Twin-Detector/detector.log
 /root/Evil-Twin-Detector/detector.csv
+/root/Evil-Twin-Detector/experiment_meta.txt
 ```
+
+The CSV mode defaults to `all` through `master.sh`, so the evidence file includes both quiet baseline packets and monitor-phase alerts. This is better for the report because the analyzer can prove that the baseline phase was clean.
 
 By default, `master.sh` now runs a short baseline phase:
 
@@ -83,6 +94,12 @@ Tune or skip the baseline:
 ```bash
 BASELINE_SECONDS=30 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 BASELINE_SECONDS=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
+If you only want alert rows during a long experiment:
+
+```bash
+DETECTOR_CSV_MODE=alerts GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 Watch the result:
@@ -108,6 +125,7 @@ Save evidence from the detector node back to `nitlab3`:
 ```bash
 scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
 scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
+scp root@node079:/root/Evil-Twin-Detector/experiment_meta.txt ~/detector_node079_meta.txt
 ```
 
 ## Manual Run Order
@@ -118,7 +136,7 @@ Detector node:
 
 ```bash
 cd /root/Evil-Twin-Detector
-python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv
+python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv --csv-mode all
 ```
 
 Good AP node:

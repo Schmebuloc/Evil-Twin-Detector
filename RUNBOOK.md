@@ -23,13 +23,23 @@ Three-node run, with no client:
 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
+Good-only false-positive control, with no evil AP:
+
+```bash
+RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
+```
+
 ## What The Current Version Fixes
 
 - `master.sh` deploys the whole folder and excludes `.git`, logs, CSV files, Python cache, and local kernel-source folders.
 - `master.sh` starts the detector with the Good AP BSSID as the target filter.
 - `master.sh` starts the legitimate AP first, waits through a baseline phase, then starts the evil AP.
 - `master.sh` writes both `detector.log` and `detector.csv` on the detector node.
+- `master.sh` uses `DETECTOR_CSV_MODE=all` by default, so the CSV contains baseline packets as well as monitor-phase alerts.
 - `master.sh` can skip the traffic/client node when `USER2=` is set.
+- `master.sh` can skip the evil AP when `RUN_EVIL=0` is set for good-only false-positive control runs.
+- `master.sh` validates active node roles before deployment so the same node is not assigned twice.
+- `master.sh` writes `experiment_meta.txt` with node roles, BSSID, baseline, and detector settings.
 - `setup_users.sh` handles the case where `ath9k` is already loaded from a previous run.
 - `setup_good_ap.sh` and `setup_evil_ap.sh` install `hostapd` when it is missing and stop on real failures.
 - `init.c` uses Netlink protocol `31` and has the malformed comment fixed.
@@ -64,16 +74,34 @@ For a three-node reservation:
 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
+For a good-only false-positive control:
+
+```bash
+RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
+```
+
 Optional detector tuning:
 
 ```bash
 BASELINE_SECONDS=30 SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
 ```
 
+For long runs where the CSV becomes too large, write only alert rows:
+
+```bash
+DETECTOR_CSV_MODE=alerts GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
 At the end you want:
 
 ```text
 [+] DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE.
+```
+
+If a node is accidentally assigned twice, `master.sh` stops before deployment:
+
+```text
+[-] Node node080 is assigned to more than one active role.
 ```
 
 ## Watch Results
@@ -90,6 +118,14 @@ CSV evidence:
 ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
 ```
 
+With the default CSV mode, the analyzer should show both phases:
+
+```text
+phases: BASELINE:xxx, MONITOR:yyyy
+BASELINE: rows=xxx alerts=0
+MONITOR: rows=yyyy alerts=many
+```
+
 Analyze the CSV evidence on the detector node:
 
 ```bash
@@ -101,6 +137,7 @@ Save evidence to the NITOS gateway:
 ```bash
 scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
 scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
+scp root@node079:/root/Evil-Twin-Detector/experiment_meta.txt ~/detector_node079_meta.txt
 ```
 
 Analyze saved evidence from the NITOS gateway:
@@ -160,7 +197,7 @@ ssh root@node079 "pkill -f Live_Detector.py || true"
 Start the detector for the experiment target:
 
 ```bash
-ssh root@node079 "cd /root/Evil-Twin-Detector && nohup python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv > detector.log 2>&1 < /dev/null &"
+ssh root@node079 "cd /root/Evil-Twin-Detector && nohup python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv --csv-mode all > detector.log 2>&1 < /dev/null &"
 ```
 
 Watch it:

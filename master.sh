@@ -8,13 +8,54 @@ USER1="${USER1:-node079}" # The Detector
 USER2="${USER2-node080}" # Optional traffic generator; run with USER2= to skip.
 DETECTOR_LOG="${DETECTOR_LOG:-detector.log}"
 DETECTOR_CSV="${DETECTOR_CSV:-detector.csv}"
+DETECTOR_CSV_MODE="${DETECTOR_CSV_MODE:-all}"
+DETECTOR_META="${DETECTOR_META:-experiment_meta.txt}"
 SUMMARY_INTERVAL="${SUMMARY_INTERVAL:-10}"
 ALERT_COOLDOWN="${ALERT_COOLDOWN:-3}"
+BASELINE_SECONDS="${BASELINE_SECONDS:-20}"
+RUN_EVIL="${RUN_EVIL:-1}"
+EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_NAME="$(basename "$PROJECT_DIR")"
 REMOTE_DIR="/root/$PROJECT_NAME"
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
+STARTED_AT_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+case "$RUN_EVIL" in
+    0|false|FALSE|no|NO|skip|SKIP)
+        EVIL_ENABLED=0
+        ;;
+    *)
+        EVIL_ENABLED=1
+        ;;
+esac
+
+if [ -z "$GOOD" ] || [ -z "$USER1" ] || { [ "$EVIL_ENABLED" -eq 1 ] && [ -z "$EVIL" ]; }; then
+    echo "[-] Missing required node role. Need GOOD, USER1, and EVIL unless RUN_EVIL=0."
+    exit 1
+fi
+
+NODE_LIST=("$GOOD")
+if [ "$EVIL_ENABLED" -eq 1 ]; then
+    NODE_LIST+=("$EVIL")
+fi
+NODE_LIST+=("$USER1")
+if [ -n "$USER2" ]; then
+    NODE_LIST+=("$USER2")
+fi
+
+for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
+    for ((j = i + 1; j < ${#NODE_LIST[@]}; j++)); do
+        if [ "${NODE_LIST[$i]}" = "${NODE_LIST[$j]}" ]; then
+            echo "[-] Node ${NODE_LIST[$i]} is assigned to more than one active role."
+            echo "[-] Active nodes: ${NODE_LIST[*]}"
+            exit 1
+        fi
+    done
+done
+
+echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED"
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
 chmod +x "$PROJECT_DIR"/*.sh
@@ -38,7 +79,7 @@ chmod +x "$PACKAGE_DIR"/*.sh
 
 echo "[*] Teleporting project files to all nodes..."
 pids=()
-for NODE in "$GOOD" "$EVIL" "$USER1" ${USER2:+"$USER2"}; do
+for NODE in "${NODE_LIST[@]}"; do
     scp "${SSH_OPTS[@]}" -r "$PACKAGE_DIR" "root@$NODE:/root/" &
     pids+=("$!")
 done
@@ -52,7 +93,7 @@ if [ "$failed" -ne 0 ]; then
     exit 1
 fi
 
-for NODE in "$GOOD" "$EVIL" "$USER1" ${USER2:+"$USER2"}; do
+for NODE in "${NODE_LIST[@]}"; do
     ssh "${SSH_OPTS[@]}" "root@$NODE" "rm -rf '$REMOTE_DIR/.git' '$REMOTE_DIR/__pycache__'; chmod +x '$REMOTE_DIR'/*.sh"
 done
 echo "[+] Teleport complete!"
@@ -66,19 +107,45 @@ else
     echo "[+] Legitimate AP BSSID will be $GOOD_BSSID"
 fi
 
+echo "[*] Writing experiment metadata on $USER1..."
+{
+    printf 'experiment_label=%s\n' "$EXPERIMENT_LABEL"
+    printf 'started_at_utc=%s\n' "$STARTED_AT_UTC"
+    printf 'good_node=%s\n' "$GOOD"
+    printf 'evil_node=%s\n' "${EVIL:-none}"
+    printf 'detector_node=%s\n' "$USER1"
+    printf 'traffic_node=%s\n' "${USER2:-none}"
+    printf 'run_evil=%s\n' "$EVIL_ENABLED"
+    printf 'good_bssid=%s\n' "$GOOD_BSSID"
+    printf 'baseline_seconds=%s\n' "$BASELINE_SECONDS"
+    printf 'detector_csv=%s\n' "$DETECTOR_CSV"
+    printf 'detector_csv_mode=%s\n' "$DETECTOR_CSV_MODE"
+    printf 'summary_interval=%s\n' "$SUMMARY_INTERVAL"
+    printf 'alert_cooldown=%s\n' "$ALERT_COOLDOWN"
+} | ssh "${SSH_OPTS[@]}" "root@$USER1" "cat > '$REMOTE_DIR/$DETECTOR_META'"
+
 echo "[*] Compiling custom driver and arming Detector Node ($USER1) in monitor mode..."
 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.2 monitor"
-
-echo "[*] Starting live detector on $USER1..."
-timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
-sleep 2
-ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
 
 echo "[*] Starting Legitimate AP on $GOOD..."
 ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
 
-echo "[*] Starting Evil Twin AP on $EVIL using spoofed BSSID $GOOD_BSSID..."
-ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+echo "[*] Starting live detector on $USER1..."
+timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds '$BASELINE_SECONDS' > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
+sleep 2
+ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
+
+if [ "$BASELINE_SECONDS" != "0" ]; then
+    echo "[*] Baseline phase: waiting ${BASELINE_SECONDS}s with only the legitimate AP active..."
+    sleep "$BASELINE_SECONDS"
+fi
+
+if [ "$EVIL_ENABLED" -eq 1 ]; then
+    echo "[*] Starting Evil Twin AP on $EVIL using spoofed BSSID $GOOD_BSSID..."
+    ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+else
+    echo "[*] RUN_EVIL=0: skipping Evil AP. This is a good-only false-positive control run."
+fi
 
 if [ -n "$USER2" ]; then
     echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
@@ -92,4 +159,5 @@ echo "================================================="
 echo "[+] DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
 echo "[+] Detector log: ssh root@$USER1 'tail -f $REMOTE_DIR/$DETECTOR_LOG'"
 echo "[+] Detector CSV: ssh root@$USER1 'tail -20 $REMOTE_DIR/$DETECTOR_CSV'"
+echo "[+] Experiment meta: ssh root@$USER1 'cat $REMOTE_DIR/$DETECTOR_META'"
 echo "================================================="
