@@ -31,23 +31,51 @@ static inline bool ath9k_check_auto_sleep(struct ath_softc *sc)
 #include <linux/netlink.h>
 #include <linux/skbuff.h>
 #include <linux/string.h>
+#include <linux/ktime.h>
+#include <linux/ieee80211.h>
 
 extern struct sock *wids_nl_sk; // Grab the pipe from init.c
 
+static u32 wids_fnv1a_hash(const u8 *data, u16 len)
+{
+    u32 hash = 2166136261U;
+    u16 i;
+
+    for (i = 0; i < len; i++) {
+	hash ^= data[i];
+	hash *= 16777619U;
+    }
+
+    return hash;
+}
+
+static u32 wids_beacon_ie_hash(struct ieee80211_hdr *hdr, u16 frame_len)
+{
+    const u16 ie_offset = offsetof(struct ieee80211_mgmt, u.beacon.variable);
+    const u8 *frame = (const u8 *)hdr;
+
+    if (frame_len <= ie_offset)
+	return 0;
+
+    return wids_fnv1a_hash(frame + ie_offset, frame_len - ie_offset);
+}
+
 // Function to send beacon telemetry to Python
 static void send_telemetry_to_python(u64 hw_tsf, u16 seq_num, u8 *bssid,
-				     u16 frame_len)
+				     u16 frame_len, int rssi, int noise,
+				     u64 rx_ns, u32 ie_hash)
 {
     struct sk_buff *skb_out;
     struct nlmsghdr *nlh;
-    char msg_payload[128];
+    char msg_payload[256];
     int msg_size;
 
     if (!wids_nl_sk) return;
 
     snprintf(msg_payload, sizeof(msg_payload),
-	     "BSSID:%pM,SEQ:%u,TSF:%llu,LEN:%u",
-	     bssid, seq_num, (unsigned long long)hw_tsf, frame_len);
+	     "BSSID:%pM,SEQ:%u,TSF:%llu,LEN:%u,RSSI:%d,NOISE:%d,RXNS:%llu,IEHASH:%08x",
+	     bssid, seq_num, (unsigned long long)hw_tsf, frame_len, rssi,
+	     noise, (unsigned long long)rx_ns, ie_hash);
     msg_size = strlen(msg_payload) + 1;
 
     skb_out = nlmsg_new(msg_size, 0);
@@ -900,9 +928,11 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 	/* --- WIDS EVIL TWIN HOOK START --- */
 	if (ieee80211_is_beacon(hdr->frame_control)) {
 		u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
+		u32 ie_hash = wids_beacon_ie_hash(hdr, rx_stats->rs_datalen);
 
 		send_telemetry_to_python(rx_status->mactime, seq, hdr->addr3,
-					 rx_stats->rs_datalen);
+					 rx_stats->rs_datalen, rx_stats->rs_rssi,
+					 ah->noise, ktime_get_ns(), ie_hash);
 	}
 	/* --- WIDS EVIL TWIN HOOK END --- */
 	ath_debug_stat_rx(sc, rx_stats);

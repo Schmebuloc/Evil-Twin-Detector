@@ -27,12 +27,13 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 
 - `master.sh` deploys the whole folder and excludes `.git`, logs, CSV files, Python cache, and local kernel-source folders.
 - `master.sh` starts the detector with the Good AP BSSID as the target filter.
+- `master.sh` starts the legitimate AP first, waits through a baseline phase, then starts the evil AP.
 - `master.sh` writes both `detector.log` and `detector.csv` on the detector node.
 - `master.sh` can skip the traffic/client node when `USER2=` is set.
 - `setup_users.sh` handles the case where `ath9k` is already loaded from a previous run.
 - `setup_good_ap.sh` and `setup_evil_ap.sh` install `hostapd` when it is missing and stop on real failures.
 - `init.c` uses Netlink protocol `31` and has the malformed comment fixed.
-- `recv.c` sends `BSSID`, `SEQ`, `TSF`, and `LEN`, matching the Python parser.
+- `recv.c` sends `BSSID`, `SEQ`, `TSF`, `LEN`, `RSSI`, `NOISE`, `RXNS`, and `IEHASH`, matching the Python parser.
 - `Live_Detector.py` groups repeated alerts, prints rolling summaries, and writes CSV evidence.
 
 ## Connect To NITOS
@@ -65,7 +66,7 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 Optional detector tuning:
 
 ```bash
-SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+BASELINE_SECONDS=30 SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
 ```
 
 At the end you want:
@@ -100,10 +101,13 @@ Expected target-BSSID evidence:
 ```text
 [*] Live Detector starting
 [*] Target BSSID filter: 7c:c3:a1:a8:0b:60
+[phase] BASELINE started; observing legitimate AP for 20.0s
 [new] 7c:c3:a1:a8:0b:60 baseline_len=91
+[phase] MONITOR started; attack evidence is now counted
 [MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=100 top_events=SEQ_REPLAY_OR_REVERSAL:120
 [summary]
-  7c:c3:a1:a8:0b:60 packets=3318 alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
+  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
 ```
 
 For the report, the strongest result is:
@@ -113,6 +117,7 @@ For the report, the strongest result is:
 - `rolling_score=100`
 - `severity=HIGH`
 - `top_events` includes `SEQ_REPLAY_OR_REVERSAL` or `SEQ_LARGE_JUMP`
+- baseline alerts are low or zero before the evil AP starts
 
 ## Interpret Events
 
@@ -120,6 +125,10 @@ For the report, the strongest result is:
 - `SEQ_LARGE_JUMP`: sequence numbers jumped unusually far forward.
 - `TSF_JUMP`: beacon timestamps jumped too far.
 - `IE_LEN_CHANGE`: beacon frame length changed compared with the previous beacon from that BSSID.
+- `IE_HASH_CHANGE`: Information Elements changed even if the beacon length did not.
+- `RSSI_SWING`: signal strength changed sharply between consecutive beacons from the same BSSID.
+- `TSF_RX_JITTER` / `TSF_JITTER_VARIANCE`: TSF progression does not match detector receive-time progression.
+- `CLOCK_FIT_RESIDUAL`: linear TSF-vs-receive-time fit has high residual error.
 
 Repeated sequence reversals for the same BSSID are the clearest evil-twin signal in this experiment.
 

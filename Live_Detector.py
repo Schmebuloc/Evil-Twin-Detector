@@ -4,15 +4,20 @@
 The modified driver sends beacon telemetry as:
     BSSID:<mac>,SEQ:<seq>,TSF:<timestamp>,LEN:<frame_len>
 
+Newer builds also include:
+    RSSI:<db>,NOISE:<db>,RXNS:<ktime_ns>,IEHASH:<fnv32>
+
 This detector keeps the old one-command behavior, but adds:
     - target BSSID filtering for controlled experiments
     - grouped alerts so repeated events do not flood the terminal
     - rolling summaries with packet and alert counts
     - CSV evidence output for reports
+    - optional RSSI, jitter, clock-fit, and IE fingerprint evidence
 """
 
 import argparse
 import csv
+import math
 import os
 import socket
 import struct
@@ -61,12 +66,24 @@ def parse_payload(data):
         return None
 
     try:
-        return {
+        sample = {
             "bssid": normalize_bssid(fields["BSSID"]),
             "seq": int(fields["SEQ"]),
             "tsf": int(fields["TSF"]),
             "frame_len": int(fields["LEN"]),
         }
+        optional_ints = {
+            "RSSI": "rssi",
+            "NOISE": "noise",
+            "RXNS": "rx_ns",
+        }
+        for field_name, sample_name in optional_ints.items():
+            if field_name in fields:
+                sample[sample_name] = int(fields[field_name])
+            else:
+                sample[sample_name] = None
+        sample["ie_hash"] = fields.get("IEHASH")
+        return sample
     except ValueError:
         return None
 
@@ -93,12 +110,45 @@ def rolling_score(state):
     return min(sum(state["recent_scores"]), 100)
 
 
+def mean(values):
+    return sum(values) / len(values) if values else 0.0
+
+
+def stdev(values):
+    if len(values) < 2:
+        return 0.0
+    avg = mean(values)
+    variance = sum((value - avg) ** 2 for value in values) / (len(values) - 1)
+    return math.sqrt(variance)
+
+
+def clock_fit_rms_us(samples):
+    if len(samples) < 3:
+        return 0.0
+
+    base_rx = samples[0][0]
+    base_tsf = samples[0][1]
+    xs = [(rx_ns - base_rx) / 1000.0 for rx_ns, _tsf in samples]
+    ys = [tsf - base_tsf for _rx_ns, tsf in samples]
+    avg_x = mean(xs)
+    avg_y = mean(ys)
+    denominator = sum((x - avg_x) ** 2 for x in xs)
+    if denominator == 0:
+        return 0.0
+
+    slope = sum((x - avg_x) * (y - avg_y) for x, y in zip(xs, ys)) / denominator
+    intercept = avg_y - slope * avg_x
+    residuals = [y - (slope * x + intercept) for x, y in zip(xs, ys)]
+    return math.sqrt(mean([residual ** 2 for residual in residuals]))
+
+
 def open_csv(path):
     handle = open(path, "a", newline="", encoding="utf-8")
     writer = csv.DictWriter(
         handle,
         fieldnames=[
             "wall_time",
+            "phase",
             "bssid",
             "seq",
             "delta_seq",
@@ -107,12 +157,22 @@ def open_csv(path):
             "frame_len",
             "previous_len",
             "baseline_len",
+            "rssi",
+            "noise",
+            "rx_ns",
+            "delta_rx_us",
+            "tsf_rx_jitter_us",
+            "jitter_stdev_us",
+            "ie_hash",
+            "clock_rms_us",
             "events",
             "score",
             "severity",
             "rolling_score",
             "packets",
             "alerts",
+            "baseline_alerts",
+            "monitor_alerts",
         ],
     )
     if handle.tell() == 0:
@@ -140,6 +200,57 @@ def score_events(delta_seq, delta_tsf, frame_len, previous_len, args):
         score += 25
 
     return min(score, 100), events
+
+
+def score_optional_features(sample, state, delta_tsf, args):
+    events = []
+    score = 0
+    metrics = {
+        "delta_rx_us": "",
+        "tsf_rx_jitter_us": "",
+        "jitter_stdev_us": "",
+        "clock_rms_us": "",
+    }
+
+    ie_hash = sample.get("ie_hash")
+    if ie_hash and state.get("last_ie_hash") and ie_hash != state["last_ie_hash"]:
+        events.append("IE_HASH_CHANGE")
+        score += args.ie_hash_weight
+
+    rssi = sample.get("rssi")
+    if rssi is not None and state.get("last_rssi") is not None:
+        delta_rssi = abs(rssi - state["last_rssi"])
+        if delta_rssi >= args.rssi_jump_db:
+            events.append("RSSI_SWING")
+            score += args.rssi_weight
+
+    rx_ns = sample.get("rx_ns")
+    if rx_ns is not None and state.get("last_rx_ns") is not None:
+        delta_rx_us = abs(rx_ns - state["last_rx_ns"]) / 1000.0
+        tsf_rx_jitter_us = abs(delta_tsf - delta_rx_us)
+        state["jitter_samples"].append(tsf_rx_jitter_us)
+        jitter_stdev_us = stdev(list(state["jitter_samples"]))
+        metrics["delta_rx_us"] = "{:.3f}".format(delta_rx_us)
+        metrics["tsf_rx_jitter_us"] = "{:.3f}".format(tsf_rx_jitter_us)
+        metrics["jitter_stdev_us"] = "{:.3f}".format(jitter_stdev_us)
+
+        if tsf_rx_jitter_us >= args.jitter_us:
+            events.append("TSF_RX_JITTER")
+            score += args.jitter_weight
+        elif len(state["jitter_samples"]) >= args.min_clock_samples and jitter_stdev_us >= args.jitter_stdev_us:
+            events.append("TSF_JITTER_VARIANCE")
+            score += args.jitter_weight
+
+        state["clock_samples"].append((rx_ns, sample["tsf"]))
+        clock_rms = clock_fit_rms_us(list(state["clock_samples"]))
+        metrics["clock_rms_us"] = "{:.3f}".format(clock_rms)
+        if len(state["clock_samples"]) >= args.min_clock_samples and clock_rms >= args.clock_rms_us:
+            events.append("CLOCK_FIT_RESIDUAL")
+            score += args.clock_weight
+    elif rx_ns is not None:
+        state["clock_samples"].append((rx_ns, sample["tsf"]))
+
+    return min(score, 100), events, metrics
 
 
 def print_grouped_event(bssid, event_text, score, pending):
@@ -185,7 +296,15 @@ def format_top_events(counter, limit=3):
     return ",".join("{}:{}".format(name, count) for name, count in counter.most_common(limit))
 
 
-def print_summary(ap_data, target_bssids, args):
+def phase_for(now, first_packet_at, args):
+    if first_packet_at is None:
+        return "WAITING"
+    if args.baseline_seconds > 0 and now - first_packet_at < args.baseline_seconds:
+        return "BASELINE"
+    return "MONITOR"
+
+
+def print_summary(ap_data, target_bssids, args, phase):
     if target_bssids:
         states = [(bssid, ap_data[bssid]) for bssid in sorted(target_bssids) if bssid in ap_data]
     else:
@@ -203,11 +322,15 @@ def print_summary(ap_data, target_bssids, args):
     for bssid, state in states:
         score = rolling_score(state)
         print(
-            "  {bssid} packets={packets} alerts={alerts} rolling_score={score} "
-            "severity={severity} top_events={top_events}".format(
+            "  {bssid} phase={phase} packets={packets} alerts={alerts} "
+            "baseline_alerts={baseline_alerts} monitor_alerts={monitor_alerts} "
+            "rolling_score={score} severity={severity} top_events={top_events}".format(
                 bssid=bssid,
+                phase=phase,
                 packets=state["packets"],
                 alerts=state["alerts"],
+                baseline_alerts=state["baseline_alerts"],
+                monitor_alerts=state["monitor_alerts"],
                 score=score,
                 severity=severity(score),
                 top_events=format_top_events(state["event_counts"]),
@@ -224,24 +347,57 @@ def should_process_bssid(bssid, target_bssids, args):
     return True
 
 
-def write_csv_row(writer, now, bssid, seq, tsf, delta_seq, delta_tsf, frame_len, state, events, score):
+def maybe_print_verdict(bssid, state, args):
+    score = rolling_score(state)
+    if state["verdict_printed"]:
+        return
+    if state["monitor_alerts"] < args.verdict_alerts:
+        return
+    if score < args.verdict_score:
+        return
+
+    print(
+        "[verdict] EVIL_TWIN_DETECTED bssid={bssid} monitor_alerts={alerts} "
+        "rolling_score={score} top_events={events}".format(
+            bssid=bssid,
+            alerts=state["monitor_alerts"],
+            score=score,
+            events=format_top_events(state["event_counts"]),
+        ),
+        flush=True,
+    )
+    state["verdict_printed"] = True
+
+
+def write_csv_row(writer, now, phase, bssid, sample, delta_seq, delta_tsf, metrics, state, events, score):
     writer.writerow(
         {
             "wall_time": "{:.6f}".format(now),
+            "phase": phase,
             "bssid": bssid,
-            "seq": seq,
+            "seq": sample["seq"],
             "delta_seq": delta_seq,
-            "tsf": tsf,
+            "tsf": sample["tsf"],
             "delta_tsf": delta_tsf,
-            "frame_len": frame_len,
+            "frame_len": sample["frame_len"],
             "previous_len": state["last_len"],
             "baseline_len": state["baseline_len"],
+            "rssi": sample.get("rssi"),
+            "noise": sample.get("noise"),
+            "rx_ns": sample.get("rx_ns"),
+            "delta_rx_us": metrics.get("delta_rx_us", ""),
+            "tsf_rx_jitter_us": metrics.get("tsf_rx_jitter_us", ""),
+            "jitter_stdev_us": metrics.get("jitter_stdev_us", ""),
+            "ie_hash": sample.get("ie_hash") or "",
+            "clock_rms_us": metrics.get("clock_rms_us", ""),
             "events": "+".join(events),
             "score": score,
             "severity": severity(score),
             "rolling_score": rolling_score(state),
             "packets": state["packets"],
             "alerts": state["alerts"],
+            "baseline_alerts": state["baseline_alerts"],
+            "monitor_alerts": state["monitor_alerts"],
         }
     )
 
@@ -265,8 +421,8 @@ def detect(args):
     if args.csv:
         print("[*] CSV evidence log: {}".format(args.csv), flush=True)
     print(
-        "[*] Alert cooldown: {}s, summary interval: {}s".format(
-            args.alert_cooldown, args.summary_interval
+        "[*] Alert cooldown: {}s, summary interval: {}s, baseline: {}s".format(
+            args.alert_cooldown, args.summary_interval, args.baseline_seconds
         ),
         flush=True,
     )
@@ -279,7 +435,10 @@ def detect(args):
         print("[-] Run as root after loading the custom ath9k module.", flush=True)
         sys.exit(1)
 
+    first_packet_at = None
     last_summary = time.time()
+    baseline_done_printed = False
+    current_phase = "WAITING"
 
     try:
         while True:
@@ -295,6 +454,20 @@ def detect(args):
             tsf = sample["tsf"]
             frame_len = sample["frame_len"]
             now = time.time()
+            if first_packet_at is None:
+                first_packet_at = now
+                if args.baseline_seconds > 0:
+                    print(
+                        "[phase] BASELINE started; observing legitimate AP for {}s".format(
+                            args.baseline_seconds
+                        ),
+                        flush=True,
+                    )
+            phase = phase_for(now, first_packet_at, args)
+            current_phase = phase
+            if phase == "MONITOR" and args.baseline_seconds > 0 and not baseline_done_printed:
+                print("[phase] MONITOR started; attack evidence is now counted", flush=True)
+                baseline_done_printed = True
 
             if bssid not in ap_data:
                 ap_data[bssid] = {
@@ -302,12 +475,23 @@ def detect(args):
                     "last_tsf": tsf,
                     "last_len": frame_len,
                     "baseline_len": frame_len,
+                    "last_rssi": sample.get("rssi"),
+                    "last_rx_ns": sample.get("rx_ns"),
+                    "last_ie_hash": sample.get("ie_hash"),
                     "packets": 1,
                     "alerts": 0,
+                    "baseline_alerts": 0,
+                    "monitor_alerts": 0,
                     "recent_scores": deque(maxlen=args.score_window),
+                    "jitter_samples": deque(maxlen=args.jitter_window),
+                    "clock_samples": deque(
+                        [(sample["rx_ns"], tsf)] if sample.get("rx_ns") is not None else [],
+                        maxlen=args.clock_window,
+                    ),
                     "event_counts": Counter(),
                     "pending_events": defaultdict(lambda: {"count": 0}),
                     "last_print_by_event": {},
+                    "verdict_printed": False,
                 }
                 print("[new] {} baseline_len={}".format(bssid, frame_len), flush=True)
                 continue
@@ -317,27 +501,39 @@ def detect(args):
             delta_tsf = abs(tsf - state["last_tsf"])
             previous_len = state["last_len"]
             score, events = score_events(delta_seq, delta_tsf, frame_len, previous_len, args)
+            optional_score, optional_events, metrics = score_optional_features(
+                sample, state, delta_tsf, args
+            )
+            score = min(score + optional_score, 100)
+            events.extend(optional_events)
 
             state["packets"] += 1
             if events:
                 event_text = "+".join(events)
                 state["alerts"] += 1
+                if phase == "BASELINE":
+                    state["baseline_alerts"] += 1
+                else:
+                    state["monitor_alerts"] += 1
                 state["event_counts"][event_text] += 1
                 state["recent_scores"].append(score)
-                maybe_print_event(
-                    bssid,
-                    state,
-                    event_text,
-                    score,
-                    {
-                        "delta_seq": delta_seq,
-                        "delta_tsf": delta_tsf,
-                        "previous_len": previous_len,
-                        "frame_len": frame_len,
-                    },
-                    args,
-                    now,
-                )
+                if phase != "BASELINE" or args.print_baseline_alerts:
+                    maybe_print_event(
+                        bssid,
+                        state,
+                        event_text,
+                        score,
+                        {
+                            "delta_seq": delta_seq,
+                            "delta_tsf": delta_tsf,
+                            "previous_len": previous_len,
+                            "frame_len": frame_len,
+                        },
+                        args,
+                        now,
+                    )
+                if phase == "MONITOR":
+                    maybe_print_verdict(bssid, state, args)
             else:
                 state["recent_scores"].append(0)
 
@@ -345,12 +541,12 @@ def detect(args):
                 write_csv_row(
                     csv_writer,
                     now,
+                    phase,
                     bssid,
-                    seq,
-                    tsf,
+                    sample,
                     delta_seq,
                     delta_tsf,
-                    frame_len,
+                    metrics,
                     state,
                     events,
                     score,
@@ -360,13 +556,18 @@ def detect(args):
             state["last_seq"] = seq
             state["last_tsf"] = tsf
             state["last_len"] = frame_len
+            state["last_rssi"] = sample.get("rssi")
+            state["last_rx_ns"] = sample.get("rx_ns")
+            state["last_ie_hash"] = sample.get("ie_hash")
 
             if args.summary_interval > 0 and now - last_summary >= args.summary_interval:
-                print_summary(ap_data, target_bssids, args)
+                print_summary(ap_data, target_bssids, args, phase)
                 last_summary = now
 
     except KeyboardInterrupt:
         print("\n[*] Detector stopped", flush=True)
+        print("[final]", flush=True)
+        print_summary(ap_data, target_bssids, args, current_phase)
     finally:
         if csv_handle:
             csv_handle.close()
@@ -404,6 +605,12 @@ def build_parser():
         help="Maximum APs shown in summaries when no target filter is set.",
     )
     parser.add_argument(
+        "--baseline-seconds",
+        type=float,
+        default=0.0,
+        help="Seconds to treat as legitimate-only baseline before attack evidence is counted.",
+    )
+    parser.add_argument(
         "--alert-cooldown",
         type=float,
         default=3.0,
@@ -422,16 +629,99 @@ def build_parser():
         help="Delta TSF threshold in microseconds.",
     )
     parser.add_argument(
+        "--jitter-us",
+        type=float,
+        default=50000.0,
+        help="Per-packet TSF/RX-time jitter threshold in microseconds.",
+    )
+    parser.add_argument(
+        "--jitter-stdev-us",
+        type=float,
+        default=25000.0,
+        help="Rolling TSF/RX-time jitter standard deviation threshold.",
+    )
+    parser.add_argument(
+        "--rssi-jump-db",
+        type=int,
+        default=12,
+        help="RSSI swing threshold in dB between consecutive beacons.",
+    )
+    parser.add_argument(
+        "--clock-rms-us",
+        type=float,
+        default=75000.0,
+        help="Clock-fit RMS residual threshold in microseconds.",
+    )
+    parser.add_argument(
         "--score-window",
         type=int,
         default=20,
         help="Number of recent packets used for rolling score summaries.",
     )
     parser.add_argument(
+        "--jitter-window",
+        type=int,
+        default=30,
+        help="Number of recent packets used for jitter variance.",
+    )
+    parser.add_argument(
+        "--clock-window",
+        type=int,
+        default=40,
+        help="Number of recent packets used for TSF/RX clock-fit residuals.",
+    )
+    parser.add_argument(
+        "--min-clock-samples",
+        type=int,
+        default=10,
+        help="Minimum samples before clock-fit and jitter variance are scored.",
+    )
+    parser.add_argument(
         "--min-print-score",
         type=int,
         default=45,
         help="Minimum per-packet score required for live alert printing.",
+    )
+    parser.add_argument(
+        "--ie-hash-weight",
+        type=int,
+        default=35,
+        help="Score contribution for IE hash changes.",
+    )
+    parser.add_argument(
+        "--rssi-weight",
+        type=int,
+        default=10,
+        help="Score contribution for RSSI swings.",
+    )
+    parser.add_argument(
+        "--jitter-weight",
+        type=int,
+        default=20,
+        help="Score contribution for TSF/RX jitter anomalies.",
+    )
+    parser.add_argument(
+        "--clock-weight",
+        type=int,
+        default=20,
+        help="Score contribution for clock-fit residual anomalies.",
+    )
+    parser.add_argument(
+        "--verdict-alerts",
+        type=int,
+        default=10,
+        help="Monitor-phase alert count required before printing EVIL_TWIN_DETECTED.",
+    )
+    parser.add_argument(
+        "--verdict-score",
+        type=int,
+        default=80,
+        help="Rolling score required before printing EVIL_TWIN_DETECTED.",
+    )
+    parser.add_argument(
+        "--print-baseline-alerts",
+        action="store_true",
+        help="Print baseline-phase alerts instead of only counting them.",
     )
     parser.add_argument(
         "--include-zero-bssid",

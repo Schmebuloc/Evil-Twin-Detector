@@ -70,6 +70,20 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 /root/Evil-Twin-Detector/detector.csv
 ```
 
+By default, `master.sh` now runs a short baseline phase:
+
+1. arm the detector
+2. start the legitimate AP
+3. monitor the legitimate AP alone for `20` seconds
+4. start the evil AP with the same BSSID
+
+Tune or skip the baseline:
+
+```bash
+BASELINE_SECONDS=30 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+BASELINE_SECONDS=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
 Watch the result:
 
 ```bash
@@ -131,8 +145,9 @@ The improved detector groups repeated alerts, so the log should be much quieter 
 
 ```text
 [MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=100 top_events=SEQ_REPLAY_OR_REVERSAL:120
 [summary]
-  7c:c3:a1:a8:0b:60 packets=3318 alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
+  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
 ```
 
 Expected useful evidence:
@@ -142,6 +157,11 @@ SEQ_LARGE_JUMP
 SEQ_REPLAY_OR_REVERSAL
 TSF_JUMP
 IE_LEN_CHANGE
+IE_HASH_CHANGE
+RSSI_SWING
+TSF_RX_JITTER
+TSF_JITTER_VARIANCE
+CLOCK_FIT_RESIDUAL
 ```
 
-Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity.
+Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, RSSI swings, TSF/RX-time jitter, clock-fit residuals, and IE hash changes add extra confidence.
