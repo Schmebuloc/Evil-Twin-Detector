@@ -67,8 +67,10 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 Run a good-only false-positive control by skipping the Evil AP:
 
 ```bash
-RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
+
+Keep `EVIL=node086` in the control command if that node was used in a previous attack run. The script will not start the Evil AP, but it will clean stale `hostapd` on that node before the control run begins.
 
 `master.sh` validates active node roles before deployment. If the same node is accidentally assigned twice, it exits before changing any node state.
 

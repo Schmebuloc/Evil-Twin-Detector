@@ -45,6 +45,19 @@ if [ -n "$USER2" ]; then
     NODE_LIST+=("$USER2")
 fi
 
+CLEANUP_NODE_LIST=("${NODE_LIST[@]}")
+if [ -n "${EVIL:-}" ]; then
+    CLEANUP_HAS_EVIL=0
+    for NODE in "${CLEANUP_NODE_LIST[@]}"; do
+        if [ "$NODE" = "$EVIL" ]; then
+            CLEANUP_HAS_EVIL=1
+        fi
+    done
+    if [ "$CLEANUP_HAS_EVIL" -eq 0 ]; then
+        CLEANUP_NODE_LIST+=("$EVIL")
+    fi
+fi
+
 for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
     for ((j = i + 1; j < ${#NODE_LIST[@]}; j++)); do
         if [ "${NODE_LIST[$i]}" = "${NODE_LIST[$j]}" ]; then
@@ -56,6 +69,7 @@ for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
 done
 
 echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED"
+echo "[*] Cleanup nodes: ${CLEANUP_NODE_LIST[*]}"
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
 chmod +x "$PROJECT_DIR"/*.sh
@@ -99,11 +113,15 @@ done
 echo "[+] Teleport complete!"
 
 echo "[*] Cleaning stale processes from previous runs..."
-for NODE in "${NODE_LIST[@]}"; do
-    ssh "${SSH_OPTS[@]}" "root@$NODE" \
-        "pkill -f Live_Detector.py 2>/dev/null || true; \
+for NODE in "${CLEANUP_NODE_LIST[@]}"; do
+    if ssh "${SSH_OPTS[@]}" "root@$NODE" \
+        "pkill -f '[L]ive_Detector.py' 2>/dev/null || true; \
          killall hostapd wpa_supplicant 2>/dev/null || true; \
-         ifconfig wlan0 down 2>/dev/null || true"
+         ifconfig wlan0 down 2>/dev/null || true"; then
+        echo "[+] Cleaned stale processes on $NODE"
+    else
+        echo "[!] Cleanup skipped or failed on $NODE"
+    fi
 done
 echo "[+] Stale hostapd/detector processes cleared."
 
@@ -124,6 +142,7 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'evil_node=%s\n' "${EVIL:-none}"
     printf 'detector_node=%s\n' "$USER1"
     printf 'traffic_node=%s\n' "${USER2:-none}"
+    printf 'cleanup_nodes=%s\n' "${CLEANUP_NODE_LIST[*]}"
     printf 'run_evil=%s\n' "$EVIL_ENABLED"
     printf 'good_bssid=%s\n' "$GOOD_BSSID"
     printf 'baseline_seconds=%s\n' "$BASELINE_SECONDS"

@@ -26,8 +26,10 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 Good-only false-positive control, with no evil AP:
 
 ```bash
-RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
+
+Keep `EVIL=node086` in the control command if that node was used in a previous attack run. `RUN_EVIL=0` prevents the Evil AP from starting, but `master.sh` still uses the Evil node name to clean any stale `hostapd`.
 
 ## What The Current Version Fixes
 
@@ -78,7 +80,7 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 For a good-only false-positive control:
 
 ```bash
-RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 Optional detector tuning:
