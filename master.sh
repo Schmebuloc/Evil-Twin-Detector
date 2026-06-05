@@ -5,7 +5,7 @@ set -euo pipefail
 GOOD="${GOOD:-node084}"
 EVIL="${EVIL:-node086}"
 USER1="${USER1:-node079}" # The Detector
-USER2="${USER2:-node080}" # Optional traffic generator; run with USER2= to skip.
+USER2="${USER2-node080}" # Optional traffic generator; run with USER2= to skip.
 DETECTOR_LOG="${DETECTOR_LOG:-detector.log}"
 DETECTOR_CSV="${DETECTOR_CSV:-detector.csv}"
 SUMMARY_INTERVAL="${SUMMARY_INTERVAL:-10}"
