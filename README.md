@@ -72,6 +72,8 @@ RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
 
 `master.sh` validates active node roles before deployment. If the same node is accidentally assigned twice, it exits before changing any node state.
 
+At the beginning of each run, `master.sh` also clears stale `hostapd`, `wpa_supplicant`, and old detector processes on the active nodes. This prevents an old Evil AP from contaminating the baseline phase.
+
 `master.sh` automatically reads the Good AP hardware BSSID, starts the detector with that BSSID as the target filter, and writes:
 
 ```text
@@ -119,6 +121,8 @@ Analyze the CSV evidence:
 ```bash
 ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
 ```
+
+For report-grade evidence, `BASELINE` should have rows with zero or very few alerts. If baseline alerts are high, rerun after cleanup because the baseline was probably contaminated by a previous AP process.
 
 Save evidence from the detector node back to `nitlab3`:
 

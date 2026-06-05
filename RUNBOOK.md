@@ -32,6 +32,7 @@ RUN_EVIL=0 GOOD=node080 USER1=node088 USER2= ./master.sh
 ## What The Current Version Fixes
 
 - `master.sh` deploys the whole folder and excludes `.git`, logs, CSV files, Python cache, and local kernel-source folders.
+- `master.sh` clears stale `hostapd`, `wpa_supplicant`, and old detector processes on active nodes before starting a fresh run.
 - `master.sh` starts the detector with the Good AP BSSID as the target filter.
 - `master.sh` starts the legitimate AP first, waits through a baseline phase, then starts the evil AP.
 - `master.sh` writes both `detector.log` and `detector.csv` on the detector node.
@@ -125,6 +126,8 @@ phases: BASELINE:xxx, MONITOR:yyyy
 BASELINE: rows=xxx alerts=0
 MONITOR: rows=yyyy alerts=many
 ```
+
+If `BASELINE` already has many alerts, the run is contaminated or the thresholds are too sensitive. Most often this means an old Evil AP was still running before the baseline phase. Stop stale APs or rerun with the updated `master.sh` cleanup.
 
 Analyze the CSV evidence on the detector node:
 

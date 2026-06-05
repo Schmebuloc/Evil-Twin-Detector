@@ -98,6 +98,15 @@ for NODE in "${NODE_LIST[@]}"; do
 done
 echo "[+] Teleport complete!"
 
+echo "[*] Cleaning stale processes from previous runs..."
+for NODE in "${NODE_LIST[@]}"; do
+    ssh "${SSH_OPTS[@]}" "root@$NODE" \
+        "pkill -f Live_Detector.py 2>/dev/null || true; \
+         killall hostapd wpa_supplicant 2>/dev/null || true; \
+         ifconfig wlan0 down 2>/dev/null || true"
+done
+echo "[+] Stale hostapd/detector processes cleared."
+
 echo "[*] Reading legitimate AP hardware BSSID from $GOOD..."
 GOOD_BSSID="$(ssh "${SSH_OPTS[@]}" "root@$GOOD" "cat /sys/class/net/wlan0/address" || true)"
 if [ -z "$GOOD_BSSID" ]; then
