@@ -12,7 +12,7 @@ This detector keeps the old one-command behavior, but adds:
     - grouped alerts so repeated events do not flood the terminal
     - rolling summaries with packet and alert counts
     - CSV evidence output for reports
-    - optional RSSI, jitter, clock-fit, and IE fingerprint evidence
+    - optional RSSI, jitter, clock-fit, clock-skew, and IE fingerprint evidence
 """
 
 import argparse
@@ -95,7 +95,7 @@ def sequence_delta(current, previous):
 
 
 def severity(score):
-    if score >= 80:
+    if score >= 75:
         return "HIGH"
     if score >= 45:
         return "MEDIUM"
@@ -105,9 +105,29 @@ def severity(score):
 
 
 def rolling_score(state):
-    if not state["recent_scores"]:
+    """Fuse recent packet scores into a bounded rogue-probability score.
+
+    The old prototype summed recent scores, so one repeated noisy feature could
+    pin the score to 100. This keeps repeated critical evidence useful, but
+    rewards feature diversity and alert density separately.
+    """
+    scores = list(state["recent_scores"])
+    if not scores:
         return 0
-    return min(sum(state["recent_scores"]), 100)
+
+    avg_score = mean(scores)
+    alert_density = 100.0 * sum(1 for score in scores if score > 0) / len(scores)
+    recent_features = set()
+    for feature_set in state.get("recent_feature_sets", []):
+        recent_features.update(feature_set)
+
+    diversity_bonus = min(max(len(recent_features) - 1, 0) * 7, 20)
+    critical_bonus = 0
+    if "SEQ_REPLAY_OR_REVERSAL" in recent_features or "SEQ_LARGE_JUMP" in recent_features:
+        critical_bonus = 20
+
+    fused = (0.55 * avg_score) + (0.25 * alert_density) + diversity_bonus + critical_bonus
+    return min(int(round(fused)), 100)
 
 
 def mean(values):
@@ -122,9 +142,9 @@ def stdev(values):
     return math.sqrt(variance)
 
 
-def clock_fit_rms_us(samples):
+def clock_fit_metrics(samples):
     if len(samples) < 3:
-        return 0.0
+        return {"rms_us": 0.0, "slope": None, "skew_ppm": None}
 
     base_rx = samples[0][0]
     base_tsf = samples[0][1]
@@ -134,12 +154,31 @@ def clock_fit_rms_us(samples):
     avg_y = mean(ys)
     denominator = sum((x - avg_x) ** 2 for x in xs)
     if denominator == 0:
-        return 0.0
+        return {"rms_us": 0.0, "slope": None, "skew_ppm": None}
 
     slope = sum((x - avg_x) * (y - avg_y) for x, y in zip(xs, ys)) / denominator
     intercept = avg_y - slope * avg_x
     residuals = [y - (slope * x + intercept) for x, y in zip(xs, ys)]
-    return math.sqrt(mean([residual ** 2 for residual in residuals]))
+    rms_us = math.sqrt(mean([residual ** 2 for residual in residuals]))
+    skew_ppm = (slope - 1.0) * 1000000.0
+    return {"rms_us": rms_us, "slope": slope, "skew_ppm": skew_ppm}
+
+
+def dominant_counter_value(counter):
+    if not counter:
+        return None, 0
+    value, count = counter.most_common(1)[0]
+    return value, count
+
+
+def update_ie_hash_model(state, ie_hash, phase, args):
+    if not ie_hash:
+        return
+    state["ie_hash_counts"][ie_hash] += 1
+    dominant_hash, dominant_count = dominant_counter_value(state["ie_hash_counts"])
+    state["dominant_ie_hash"] = dominant_hash
+    if phase == "BASELINE" and dominant_count >= args.ie_hash_min_count:
+        state["baseline_ie_hash"] = dominant_hash
 
 
 def open_csv(path):
@@ -165,6 +204,9 @@ def open_csv(path):
             "jitter_stdev_us",
             "ie_hash",
             "clock_rms_us",
+            "clock_slope",
+            "clock_skew_ppm",
+            "baseline_clock_skew_ppm",
             "events",
             "score",
             "severity",
@@ -202,7 +244,7 @@ def score_events(delta_seq, delta_tsf, frame_len, previous_len, args):
     return min(score, 100), events
 
 
-def score_optional_features(sample, state, delta_tsf, args):
+def score_optional_features(sample, state, delta_tsf, phase, args):
     events = []
     score = 0
     metrics = {
@@ -210,12 +252,18 @@ def score_optional_features(sample, state, delta_tsf, args):
         "tsf_rx_jitter_us": "",
         "jitter_stdev_us": "",
         "clock_rms_us": "",
+        "clock_slope": "",
+        "clock_skew_ppm": "",
+        "baseline_clock_skew_ppm": "",
     }
 
     ie_hash = sample.get("ie_hash")
-    if ie_hash and state.get("last_ie_hash") and ie_hash != state["last_ie_hash"]:
-        events.append("IE_HASH_CHANGE")
-        score += args.ie_hash_weight
+    if ie_hash:
+        reference_hash = state.get("baseline_ie_hash") or state.get("dominant_ie_hash")
+        reference_count = state["ie_hash_counts"].get(reference_hash, 0) if reference_hash else 0
+        if reference_hash and ie_hash != reference_hash and reference_count >= args.ie_hash_min_count:
+            events.append("IE_HASH_CHANGE")
+            score += args.ie_hash_weight
 
     rssi = sample.get("rssi")
     if rssi is not None and state.get("last_rssi") is not None:
@@ -242,10 +290,34 @@ def score_optional_features(sample, state, delta_tsf, args):
             score += args.jitter_weight
 
         state["clock_samples"].append((rx_ns, sample["tsf"]))
-        clock_rms = clock_fit_rms_us(list(state["clock_samples"]))
+        clock_fit = clock_fit_metrics(list(state["clock_samples"]))
+        clock_rms = clock_fit["rms_us"]
+        clock_slope = clock_fit["slope"]
+        clock_skew_ppm = clock_fit["skew_ppm"]
         metrics["clock_rms_us"] = "{:.3f}".format(clock_rms)
+        if clock_slope is not None:
+            metrics["clock_slope"] = "{:.9f}".format(clock_slope)
+        if clock_skew_ppm is not None:
+            metrics["clock_skew_ppm"] = "{:.3f}".format(clock_skew_ppm)
+
+        if phase == "BASELINE" and clock_skew_ppm is not None:
+            state["baseline_clock_skews"].append(clock_skew_ppm)
+            state["baseline_clock_skew_ppm"] = mean(list(state["baseline_clock_skews"]))
+        if state.get("baseline_clock_skew_ppm") is not None:
+            metrics["baseline_clock_skew_ppm"] = "{:.3f}".format(
+                state["baseline_clock_skew_ppm"]
+            )
+
         if len(state["clock_samples"]) >= args.min_clock_samples and clock_rms >= args.clock_rms_us:
             events.append("CLOCK_FIT_RESIDUAL")
+            score += args.clock_weight
+        if (
+            phase == "MONITOR"
+            and clock_skew_ppm is not None
+            and state.get("baseline_clock_skew_ppm") is not None
+            and abs(clock_skew_ppm - state["baseline_clock_skew_ppm"]) >= args.clock_skew_ppm
+        ):
+            events.append("CLOCK_SKEW_SHIFT")
             score += args.clock_weight
     elif rx_ns is not None:
         state["clock_samples"].append((rx_ns, sample["tsf"]))
@@ -324,7 +396,8 @@ def print_summary(ap_data, target_bssids, args, phase):
         print(
             "  {bssid} phase={phase} packets={packets} alerts={alerts} "
             "baseline_alerts={baseline_alerts} monitor_alerts={monitor_alerts} "
-            "rolling_score={score} severity={severity} top_events={top_events}".format(
+            "rolling_score={score} severity={severity} top_events={top_events} "
+            "top_features={top_features}".format(
                 bssid=bssid,
                 phase=phase,
                 packets=state["packets"],
@@ -334,6 +407,7 @@ def print_summary(ap_data, target_bssids, args, phase):
                 score=score,
                 severity=severity(score),
                 top_events=format_top_events(state["event_counts"]),
+                top_features=format_top_events(state["feature_counts"]),
             ),
             flush=True,
         )
@@ -358,11 +432,12 @@ def maybe_print_verdict(bssid, state, args):
 
     print(
         "[verdict] EVIL_TWIN_DETECTED bssid={bssid} monitor_alerts={alerts} "
-        "rolling_score={score} top_events={events}".format(
+        "rolling_score={score} top_events={events} top_features={features}".format(
             bssid=bssid,
             alerts=state["monitor_alerts"],
             score=score,
             events=format_top_events(state["event_counts"]),
+            features=format_top_events(state["feature_counts"]),
         ),
         flush=True,
     )
@@ -390,6 +465,9 @@ def write_csv_row(writer, now, phase, bssid, sample, delta_seq, delta_tsf, metri
             "jitter_stdev_us": metrics.get("jitter_stdev_us", ""),
             "ie_hash": sample.get("ie_hash") or "",
             "clock_rms_us": metrics.get("clock_rms_us", ""),
+            "clock_slope": metrics.get("clock_slope", ""),
+            "clock_skew_ppm": metrics.get("clock_skew_ppm", ""),
+            "baseline_clock_skew_ppm": metrics.get("baseline_clock_skew_ppm", ""),
             "events": "+".join(events),
             "score": score,
             "severity": severity(score),
@@ -483,16 +561,24 @@ def detect(args):
                     "baseline_alerts": 0,
                     "monitor_alerts": 0,
                     "recent_scores": deque(maxlen=args.score_window),
+                    "recent_feature_sets": deque(maxlen=args.score_window),
                     "jitter_samples": deque(maxlen=args.jitter_window),
                     "clock_samples": deque(
                         [(sample["rx_ns"], tsf)] if sample.get("rx_ns") is not None else [],
                         maxlen=args.clock_window,
                     ),
                     "event_counts": Counter(),
+                    "feature_counts": Counter(),
+                    "ie_hash_counts": Counter(),
+                    "dominant_ie_hash": None,
+                    "baseline_ie_hash": None,
+                    "baseline_clock_skews": deque(maxlen=args.clock_window),
+                    "baseline_clock_skew_ppm": None,
                     "pending_events": defaultdict(lambda: {"count": 0}),
                     "last_print_by_event": {},
                     "verdict_printed": False,
                 }
+                update_ie_hash_model(ap_data[bssid], sample.get("ie_hash"), phase, args)
                 print("[new] {} baseline_len={}".format(bssid, frame_len), flush=True)
                 continue
 
@@ -502,7 +588,7 @@ def detect(args):
             previous_len = state["last_len"]
             score, events = score_events(delta_seq, delta_tsf, frame_len, previous_len, args)
             optional_score, optional_events, metrics = score_optional_features(
-                sample, state, delta_tsf, args
+                sample, state, delta_tsf, phase, args
             )
             score = min(score + optional_score, 100)
             events.extend(optional_events)
@@ -516,7 +602,9 @@ def detect(args):
                 else:
                     state["monitor_alerts"] += 1
                 state["event_counts"][event_text] += 1
+                state["feature_counts"].update(events)
                 state["recent_scores"].append(score)
+                state["recent_feature_sets"].append(tuple(events))
                 if phase != "BASELINE" or args.print_baseline_alerts:
                     maybe_print_event(
                         bssid,
@@ -536,6 +624,7 @@ def detect(args):
                     maybe_print_verdict(bssid, state, args)
             else:
                 state["recent_scores"].append(0)
+                state["recent_feature_sets"].append(tuple())
 
             if csv_writer and (args.csv_mode == "all" or events):
                 write_csv_row(
@@ -559,6 +648,7 @@ def detect(args):
             state["last_rssi"] = sample.get("rssi")
             state["last_rx_ns"] = sample.get("rx_ns")
             state["last_ie_hash"] = sample.get("ie_hash")
+            update_ie_hash_model(state, sample.get("ie_hash"), phase, args)
 
             if args.summary_interval > 0 and now - last_summary >= args.summary_interval:
                 print_summary(ap_data, target_bssids, args, phase)
@@ -653,6 +743,12 @@ def build_parser():
         help="Clock-fit RMS residual threshold in microseconds.",
     )
     parser.add_argument(
+        "--clock-skew-ppm",
+        type=float,
+        default=2500.0,
+        help="Clock skew shift threshold in ppm compared with the baseline phase.",
+    )
+    parser.add_argument(
         "--score-window",
         type=int,
         default=20,
@@ -689,6 +785,12 @@ def build_parser():
         help="Score contribution for IE hash changes.",
     )
     parser.add_argument(
+        "--ie-hash-min-count",
+        type=int,
+        default=5,
+        help="Samples required before an IE hash becomes the consistency reference.",
+    )
+    parser.add_argument(
         "--rssi-weight",
         type=int,
         default=10,
@@ -715,7 +817,7 @@ def build_parser():
     parser.add_argument(
         "--verdict-score",
         type=int,
-        default=80,
+        default=75,
         help="Rolling score required before printing EVIL_TWIN_DETECTED.",
     )
     parser.add_argument(

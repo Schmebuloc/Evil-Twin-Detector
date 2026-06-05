@@ -26,6 +26,7 @@ Override these with environment variables when running `master.sh`.
 - `init.c`, `recv.c`: modified ath9k source files.
 - `Live_Detector.py`: main detector with target filtering, grouped alerts, rolling summaries, and CSV evidence.
 - `Live_Detector_v2.py`: compatibility wrapper that runs `Live_Detector.py`.
+- `analyze_detector_csv.py`: summarizes detection delay, event counts, baseline alerts, and clock/RSSI evidence from `detector.csv`.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 
 ## Run From NITOS
@@ -96,6 +97,12 @@ View CSV evidence:
 ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
 ```
 
+Analyze the CSV evidence:
+
+```bash
+ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
+```
+
 Save evidence from the detector node back to `nitlab3`:
 
 ```bash
@@ -145,9 +152,9 @@ The improved detector groups repeated alerts, so the log should be much quieter 
 
 ```text
 [MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
-[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=100 top_events=SEQ_REPLAY_OR_REVERSAL:120
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120
 [summary]
-  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
+  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646
 ```
 
 Expected useful evidence:
@@ -162,6 +169,9 @@ RSSI_SWING
 TSF_RX_JITTER
 TSF_JITTER_VARIANCE
 CLOCK_FIT_RESIDUAL
+CLOCK_SKEW_SHIFT
 ```
 
-Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, RSSI swings, TSF/RX-time jitter, clock-fit residuals, and IE hash changes add extra confidence.
+Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, RSSI swings, TSF/RX-time jitter, clock-fit residuals, clock-skew shifts, and IE hash changes add extra confidence.
+
+The rolling score is now a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity, instead of simply summing repeated alerts.

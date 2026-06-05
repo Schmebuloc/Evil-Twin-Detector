@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Summarize Evil Twin detector CSV evidence.
+
+This is intentionally dependency-free so it can run on the NITOS gateway:
+
+    python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:bc
+"""
+
+import argparse
+import csv
+import math
+from collections import Counter, defaultdict
+
+
+def parse_float(value):
+    try:
+        if value in (None, ""):
+            return None
+        return float(value)
+    except ValueError:
+        return None
+
+
+def parse_int(value):
+    try:
+        if value in (None, ""):
+            return None
+        return int(float(value))
+    except ValueError:
+        return None
+
+
+def split_events(value):
+    if not value:
+        return []
+    return [item for item in value.split("+") if item]
+
+
+def mean(values):
+    values = [value for value in values if value is not None]
+    return sum(values) / len(values) if values else None
+
+
+def value_range(values):
+    values = [value for value in values if value is not None]
+    if not values:
+        return None, None
+    return min(values), max(values)
+
+
+def fmt_number(value, digits=2):
+    if value is None:
+        return "n/a"
+    if isinstance(value, float) and math.isfinite(value):
+        return ("{:.%df}" % digits).format(value)
+    return str(value)
+
+
+def fmt_counter(counter, limit=5):
+    if not counter:
+        return "none"
+    return ", ".join("{}:{}".format(name, count) for name, count in counter.most_common(limit))
+
+
+def new_bucket():
+    return {
+        "rows": 0,
+        "alerts": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "score_sum": 0,
+        "max_score": 0,
+        "max_rolling": 0,
+        "first_alert_time": None,
+        "first_high_time": None,
+        "first_verdict_score_time": None,
+        "events": Counter(),
+        "rssi": [],
+        "clock_rms_us": [],
+        "clock_skew_ppm": [],
+    }
+
+
+def add_row(bucket, row, verdict_score):
+    wall_time = parse_float(row.get("wall_time"))
+    score = parse_int(row.get("score")) or 0
+    rolling = parse_int(row.get("rolling_score")) or 0
+    severity = (row.get("severity") or "OK").upper()
+    events = split_events(row.get("events"))
+    alert = bool(events) or score > 0
+
+    bucket["rows"] += 1
+    bucket["score_sum"] += score
+    bucket["max_score"] = max(bucket["max_score"], score)
+    bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
+    bucket["events"].update(events)
+    bucket["rssi"].append(parse_float(row.get("rssi")))
+    bucket["clock_rms_us"].append(parse_float(row.get("clock_rms_us")))
+    bucket["clock_skew_ppm"].append(parse_float(row.get("clock_skew_ppm")))
+
+    if alert:
+        bucket["alerts"] += 1
+        if bucket["first_alert_time"] is None:
+            bucket["first_alert_time"] = wall_time
+    if severity == "HIGH":
+        bucket["high"] += 1
+        if bucket["first_high_time"] is None:
+            bucket["first_high_time"] = wall_time
+    elif severity == "MEDIUM":
+        bucket["medium"] += 1
+    elif severity == "LOW":
+        bucket["low"] += 1
+
+    if rolling >= verdict_score and bucket["first_verdict_score_time"] is None:
+        bucket["first_verdict_score_time"] = wall_time
+
+
+def load_rows(path, target_bssid):
+    target = target_bssid.lower() if target_bssid else None
+    with open(path, newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        rows = []
+        for row in reader:
+            bssid = (row.get("bssid") or "").lower()
+            if target and bssid != target:
+                continue
+            rows.append(row)
+        return rows
+
+
+def analyze(path, args):
+    rows = load_rows(path, args.target_bssid)
+    by_bssid = defaultdict(lambda: defaultdict(new_bucket))
+    phase_first_time = {}
+    phase_counts = Counter()
+
+    for row in rows:
+        bssid = (row.get("bssid") or "unknown").lower()
+        phase = row.get("phase") or "UNKNOWN"
+        wall_time = parse_float(row.get("wall_time"))
+        phase_counts[phase] += 1
+        if wall_time is not None and phase not in phase_first_time:
+            phase_first_time[phase] = wall_time
+        add_row(by_bssid[bssid][phase], row, args.verdict_score)
+
+    print("Detector CSV analysis")
+    print("file: {}".format(path))
+    print("rows: {}".format(len(rows)))
+    if args.target_bssid:
+        print("target_bssid: {}".format(args.target_bssid.lower()))
+    print("phases: {}".format(fmt_counter(phase_counts)))
+    print("")
+
+    if not rows:
+        print("No rows matched the requested input.")
+        return
+
+    monitor_start = phase_first_time.get("MONITOR")
+    for bssid in sorted(by_bssid):
+        print("BSSID {}".format(bssid))
+        for phase in sorted(by_bssid[bssid]):
+            bucket = by_bssid[bssid][phase]
+            alert_rate = 100.0 * bucket["alerts"] / bucket["rows"] if bucket["rows"] else 0.0
+            avg_score = bucket["score_sum"] / bucket["rows"] if bucket["rows"] else 0.0
+            rssi_min, rssi_max = value_range(bucket["rssi"])
+            skew_min, skew_max = value_range(bucket["clock_skew_ppm"])
+            print(
+                "  {phase}: rows={rows} alerts={alerts} alert_rate={rate}% "
+                "high={high} medium={medium} low={low} avg_score={avg_score} "
+                "max_score={max_score} max_rolling={max_rolling}".format(
+                    phase=phase,
+                    rows=bucket["rows"],
+                    alerts=bucket["alerts"],
+                    rate=fmt_number(alert_rate, 1),
+                    high=bucket["high"],
+                    medium=bucket["medium"],
+                    low=bucket["low"],
+                    avg_score=fmt_number(avg_score, 1),
+                    max_score=bucket["max_score"],
+                    max_rolling=bucket["max_rolling"],
+                )
+            )
+            print("    top_events: {}".format(fmt_counter(bucket["events"])))
+            print(
+                "    rssi_avg={} rssi_range={}..{} clock_rms_avg_us={} "
+                "clock_rms_max_us={} clock_skew_avg_ppm={} clock_skew_range_ppm={}..{}".format(
+                    fmt_number(mean(bucket["rssi"]), 2),
+                    fmt_number(rssi_min, 2),
+                    fmt_number(rssi_max, 2),
+                    fmt_number(mean(bucket["clock_rms_us"]), 3),
+                    fmt_number(value_range(bucket["clock_rms_us"])[1], 3),
+                    fmt_number(mean(bucket["clock_skew_ppm"]), 3),
+                    fmt_number(skew_min, 3),
+                    fmt_number(skew_max, 3),
+                )
+            )
+            if phase == "MONITOR" and monitor_start is not None:
+                first_alert = bucket["first_alert_time"]
+                first_high = bucket["first_high_time"]
+                first_score = bucket["first_verdict_score_time"]
+                print(
+                    "    detection_delay_s: first_alert={} first_high={} rolling>={}".format(
+                        fmt_number(first_alert - monitor_start, 3) if first_alert else "n/a",
+                        fmt_number(first_high - monitor_start, 3) if first_high else "n/a",
+                        fmt_number(first_score - monitor_start, 3) if first_score else "n/a",
+                    )
+                )
+        print("")
+
+    print("Quick interpretation")
+    for bssid in sorted(by_bssid):
+        baseline = by_bssid[bssid].get("BASELINE", new_bucket())
+        monitor = by_bssid[bssid].get("MONITOR", new_bucket())
+        if baseline["alerts"] == 0 and monitor["alerts"] > 0:
+            print("- {}: clean baseline and monitor-phase alerts; good attack evidence.".format(bssid))
+        elif baseline["alerts"] > 0:
+            print(
+                "- {}: baseline has {} alerts; check false positives before claiming detection.".format(
+                    bssid, baseline["alerts"]
+                )
+            )
+        elif monitor["alerts"] == 0:
+            print("- {}: no monitor alerts; attack was not detected in this CSV.".format(bssid))
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Analyze detector.csv evidence.")
+    parser.add_argument("csv_path", help="Path to detector.csv")
+    parser.add_argument("--target-bssid", help="Only analyze one BSSID.")
+    parser.add_argument(
+        "--verdict-score",
+        type=int,
+        default=75,
+        help="Rolling score threshold used for detection-delay reporting.",
+    )
+    return parser
+
+
+def main():
+    args = build_parser().parse_args()
+    analyze(args.csv_path, args)
+
+
+if __name__ == "__main__":
+    main()

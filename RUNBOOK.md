@@ -34,7 +34,8 @@ GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 - `setup_good_ap.sh` and `setup_evil_ap.sh` install `hostapd` when it is missing and stop on real failures.
 - `init.c` uses Netlink protocol `31` and has the malformed comment fixed.
 - `recv.c` sends `BSSID`, `SEQ`, `TSF`, `LEN`, `RSSI`, `NOISE`, `RXNS`, and `IEHASH`, matching the Python parser.
-- `Live_Detector.py` groups repeated alerts, prints rolling summaries, and writes CSV evidence.
+- `Live_Detector.py` groups repeated alerts, prints rolling summaries, writes CSV evidence, and reports clock-fit slope/skew metrics.
+- `analyze_detector_csv.py` summarizes detection delay, baseline false positives, event counts, RSSI, and clock evidence from `detector.csv`.
 
 ## Connect To NITOS
 
@@ -89,11 +90,24 @@ CSV evidence:
 ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
 ```
 
+Analyze the CSV evidence on the detector node:
+
+```bash
+ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
+```
+
 Save evidence to the NITOS gateway:
 
 ```bash
 scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
 scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
+```
+
+Analyze saved evidence from the NITOS gateway:
+
+```bash
+cd ~/Evil-Twin-Detector
+python3 analyze_detector_csv.py ~/detector_node079.csv --target-bssid 7c:c3:a1:a8:0b:60
 ```
 
 Expected target-BSSID evidence:
@@ -105,18 +119,18 @@ Expected target-BSSID evidence:
 [new] 7c:c3:a1:a8:0b:60 baseline_len=91
 [phase] MONITOR started; attack evidence is now counted
 [MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
-[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=100 top_events=SEQ_REPLAY_OR_REVERSAL:120
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120
 [summary]
-  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=100 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646
+  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646
 ```
 
 For the report, the strongest result is:
 
 - the target BSSID has many packets
 - the target BSSID has many alerts
-- `rolling_score=100`
+- high `rolling_score`
 - `severity=HIGH`
-- `top_events` includes `SEQ_REPLAY_OR_REVERSAL` or `SEQ_LARGE_JUMP`
+- `top_events` or `top_features` includes `SEQ_REPLAY_OR_REVERSAL` or `SEQ_LARGE_JUMP`
 - baseline alerts are low or zero before the evil AP starts
 
 ## Interpret Events
@@ -129,8 +143,11 @@ For the report, the strongest result is:
 - `RSSI_SWING`: signal strength changed sharply between consecutive beacons from the same BSSID.
 - `TSF_RX_JITTER` / `TSF_JITTER_VARIANCE`: TSF progression does not match detector receive-time progression.
 - `CLOCK_FIT_RESIDUAL`: linear TSF-vs-receive-time fit has high residual error.
+- `CLOCK_SKEW_SHIFT`: fitted TSF-vs-receive-time slope moved away from the baseline clock skew.
 
 Repeated sequence reversals for the same BSSID are the clearest evil-twin signal in this experiment.
+
+The rolling score is a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity so a single noisy feature is less likely to dominate the final verdict.
 
 ## Run Detector Manually
 
