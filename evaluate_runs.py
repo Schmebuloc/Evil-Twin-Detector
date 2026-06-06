@@ -119,6 +119,8 @@ def new_bucket():
         "first_alert_time": None,
         "first_verdict_time": None,
         "events": Counter(),
+        "stream_roles": Counter(),
+        "stream_ids": Counter(),
     }
 
 
@@ -135,6 +137,12 @@ def add_row(bucket, row, verdict_score):
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
     bucket["events"].update(events)
+    stream_role = row.get("stream_role") or ""
+    stream_id = row.get("stream_id") or ""
+    if stream_role:
+        bucket["stream_roles"][stream_role] += 1
+    if stream_id:
+        bucket["stream_ids"]["{}:{}".format(stream_id, stream_role or "unknown")] += 1
 
     if wall_time is not None and bucket["first_time"] is None:
         bucket["first_time"] = wall_time
@@ -170,6 +178,12 @@ def load_run(label, csv_path, meta_path, args):
     baseline_events = baseline["events"]
     monitor_critical = sum(count for event, count in monitor_events.items() if event in CRITICAL_EVENTS)
     baseline_critical = sum(count for event, count in baseline_events.items() if event in CRITICAL_EVENTS)
+    zero_day = metadata.get("zero_day") == "1"
+    candidate_ids = {
+        key.split(":", 1)[0]
+        for key in monitor["stream_ids"]
+        if ":candidate_stream" in key or ":new_stream" in key
+    }
     baseline_rate = 100.0 * baseline["alerts"] / baseline["rows"] if baseline["rows"] else 0.0
     monitor_rate = 100.0 * monitor["alerts"] / monitor["rows"] if monitor["rows"] else 0.0
 
@@ -182,25 +196,44 @@ def load_run(label, csv_path, meta_path, args):
         first_verdict_delay = monitor["first_verdict_time"] - monitor_start
 
     if run_type == "control":
-        if baseline["alerts"] == 0 and monitor_rate <= args.control_alert_rate and monitor_critical == 0:
+        if zero_day:
+            if monitor_rate <= args.control_alert_rate and monitor_critical == 0 and len(candidate_ids) <= 1:
+                verdict = "PASS_ZERO_DAY_CONTROL"
+            else:
+                verdict = "CHECK_ZERO_DAY_CONTROL"
+        elif baseline["alerts"] == 0 and monitor_rate <= args.control_alert_rate and monitor_critical == 0:
             verdict = "PASS_CONTROL"
         else:
             verdict = "CHECK_CONTROL"
     else:
-        baseline_clean = baseline["rows"] > 0 and baseline_critical == 0 and baseline_rate <= args.max_baseline_alert_rate
-        attack_detected = (
-            monitor_critical > 0
-            and monitor["max_rolling"] >= args.verdict_score
-            and monitor_rate >= args.min_attack_alert_rate
-        )
-        if baseline_clean and attack_detected:
-            verdict = "PASS_ATTACK"
-        elif baseline["rows"] == 0:
-            verdict = "NO_BASELINE"
-        elif not baseline_clean:
-            verdict = "BASELINE_NOISY"
+        if zero_day:
+            attack_detected = (
+                len(candidate_ids) >= 2
+                and monitor_critical > 0
+                and monitor["max_rolling"] >= args.verdict_score
+                and monitor_rate >= args.min_attack_alert_rate
+            )
+            if attack_detected:
+                verdict = "PASS_ZERO_DAY_DETECTION"
+            elif len(candidate_ids) >= 2:
+                verdict = "WEAK_ZERO_DAY"
+            else:
+                verdict = "NO_STREAM_SPLIT"
         else:
-            verdict = "WEAK_ATTACK"
+            baseline_clean = baseline["rows"] > 0 and baseline_critical == 0 and baseline_rate <= args.max_baseline_alert_rate
+            attack_detected = (
+                monitor_critical > 0
+                and monitor["max_rolling"] >= args.verdict_score
+                and monitor_rate >= args.min_attack_alert_rate
+            )
+            if baseline_clean and attack_detected:
+                verdict = "PASS_ATTACK"
+            elif baseline["rows"] == 0:
+                verdict = "NO_BASELINE"
+            elif not baseline_clean:
+                verdict = "BASELINE_NOISY"
+            else:
+                verdict = "WEAK_ATTACK"
 
     if target:
         target_bssid = target
@@ -213,7 +246,7 @@ def load_run(label, csv_path, meta_path, args):
         "label": label,
         "csv": csv_path,
         "meta": metadata.get("_path", ""),
-        "type": run_type,
+        "type": "zero_day_" + run_type if zero_day else run_type,
         "good_node": metadata.get("good_node", "unknown"),
         "evil_node": metadata.get("evil_node", "unknown"),
         "detector_node": metadata.get("detector_node", "unknown"),
@@ -226,6 +259,7 @@ def load_run(label, csv_path, meta_path, args):
         "monitor_alerts": monitor["alerts"],
         "monitor_rate": monitor_rate,
         "monitor_critical": monitor_critical,
+        "candidate_streams": len(candidate_ids),
         "max_rolling": monitor["max_rolling"],
         "first_alert_delay": first_alert_delay,
         "first_verdict_delay": first_verdict_delay,
@@ -242,6 +276,7 @@ def markdown_table(results):
         "Detector",
         "Baseline alerts",
         "Monitor alerts",
+        "Candidate streams",
         "Max rolling",
         "Detect delay",
         "Top monitor events",
@@ -263,6 +298,7 @@ def markdown_table(results):
             "{} / {} ({})".format(
                 row["monitor_alerts"], row["monitor_rows"], fmt_percent(row["monitor_alerts"], row["monitor_rows"])
             ),
+            str(row["candidate_streams"]),
             str(row["max_rolling"]),
             fmt_number(row["first_verdict_delay"], 3),
             row["top_events"],

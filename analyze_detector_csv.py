@@ -92,6 +92,12 @@ def is_control_run(metadata, args):
     return metadata.get("run_evil") == "0"
 
 
+def is_zero_day_run(metadata, args):
+    if args.expect_zero_day:
+        return True
+    return metadata.get("zero_day") == "1"
+
+
 def has_critical_sequence_evidence(bucket):
     return bool(
         bucket["events"].get("SEQ_REPLAY_OR_REVERSAL")
@@ -187,6 +193,7 @@ def load_rows(path, target_bssid):
 def analyze(path, args):
     metadata = load_metadata(path, args.meta)
     control_run = is_control_run(metadata, args)
+    zero_day_run = is_zero_day_run(metadata, args)
     rows = load_rows(path, args.target_bssid)
     by_bssid = defaultdict(lambda: defaultdict(new_bucket))
     phase_first_time = {}
@@ -207,8 +214,9 @@ def analyze(path, args):
     if metadata:
         print("meta: {}".format(metadata.get("_path")))
         print(
-            "run_evil={} good_node={} evil_node={} detector_node={}".format(
+            "run_evil={} zero_day={} good_node={} evil_node={} detector_node={}".format(
                 metadata.get("run_evil", "unknown"),
+                metadata.get("zero_day", "unknown"),
                 metadata.get("good_node", "unknown"),
                 metadata.get("evil_node", "unknown"),
                 metadata.get("detector_node", "unknown"),
@@ -289,7 +297,33 @@ def analyze(path, args):
         baseline = by_bssid[bssid].get("BASELINE", new_bucket())
         monitor = by_bssid[bssid].get("MONITOR", new_bucket())
         monitor_alert_rate = bucket_alert_rate(monitor)
-        if control_run:
+        if zero_day_run and not control_run:
+            candidate_ids = {
+                key.split(":", 1)[0]
+                for key in monitor["stream_ids"]
+                if ":candidate_stream" in key or ":new_stream" in key
+            }
+            if monitor["rows"] == 0:
+                print("- {}: zero-day run has no monitor rows.".format(bssid))
+            elif len(candidate_ids) >= 2 and has_critical_sequence_evidence(monitor):
+                print(
+                    "- {}: zero-day evidence shows {} candidate streams under one BSSID with critical interleaving; detection is supported, but candidate ranking is still needed for evil-source attribution.".format(
+                        bssid, len(candidate_ids)
+                    )
+                )
+            elif len(candidate_ids) >= 2:
+                print(
+                    "- {}: zero-day run shows multiple candidate streams, but critical evidence is weak; inspect stream features before claiming attack.".format(
+                        bssid
+                    )
+                )
+            else:
+                print(
+                    "- {}: zero-day run did not separate multiple candidate streams; attack attribution is not supported by this CSV.".format(
+                        bssid
+                    )
+                )
+        elif control_run:
             if baseline["rows"] == 0:
                 print(
                     "- {}: control run has no baseline rows; rerun with DETECTOR_CSV_MODE=all.".format(
@@ -355,6 +389,11 @@ def build_parser():
         "--expect-control",
         action="store_true",
         help="Interpret the run as a good-only false-positive control.",
+    )
+    parser.add_argument(
+        "--expect-zero-day",
+        action="store_true",
+        help="Interpret the run as a zero-day first-contact experiment.",
     )
     parser.add_argument(
         "--control-alert-rate",

@@ -73,6 +73,8 @@ ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 
 In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams and reports evidence for multiple sources. It should not be interpreted as knowing the physical NITOS node identity directly.
 
+For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, and a `PASS_ZERO_DAY_DETECTION` verdict. The next step after detection is candidate ranking, not baseline-based good/evil labeling.
+
 Run a good-only false-positive control by skipping the Evil AP:
 
 ```bash

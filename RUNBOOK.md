@@ -86,6 +86,15 @@ ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 
 In this mode, `detector.csv` should show candidate streams under the same BSSID. The detector can report that multiple streams exist and score their evidence, but it must not claim one stream is legitimate solely because it appeared first.
 
+Expected analyzer interpretation for a successful zero-day attack run:
+
+```text
+phases: MONITOR:xxxx
+stream_roles: candidate_stream:...
+stream_ids: 0:candidate_stream:..., 1:candidate_stream:...
+PASS_ZERO_DAY_DETECTION
+```
+
 For a good-only false-positive control:
 
 ```bash
@@ -181,6 +190,7 @@ Expected verdicts:
 ```text
 PASS_ATTACK
 PASS_CONTROL
+PASS_ZERO_DAY_DETECTION
 ```
 
 If a run shows `BASELINE_NOISY`, do not use it as primary report evidence unless you explain the contamination or threshold issue.
