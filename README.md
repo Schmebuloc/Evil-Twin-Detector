@@ -65,6 +65,14 @@ Run with only three nodes by leaving `USER2` empty. This is enough for beacon-ba
 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
+Run the actual zero-day first-contact experiment, where Good and Evil are both active before detector observation:
+
+```bash
+ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
+In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams and reports evidence for multiple sources. It should not be interpreted as knowing the physical NITOS node identity directly.
+
 Run a good-only false-positive control by skipping the Evil AP:
 
 ```bash
@@ -215,4 +223,4 @@ Repeated sequence jumps/reversals for the same BSSID indicate that two different
 
 The rolling score is now a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity, instead of simply summing repeated alerts.
 
-The detector also tracks beacon streams inside a claimed BSSID. A stream seen during baseline is labeled `baseline_like`; a new monitor-phase stream can become `likely_rogue` after enough packets. This identifies the suspicious over-the-air stream, not the NITOS node name directly.
+The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate.

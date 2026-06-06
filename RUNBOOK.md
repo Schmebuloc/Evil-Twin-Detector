@@ -78,6 +78,14 @@ For a three-node reservation:
 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
+For the actual zero-day first-contact scenario, start Good and Evil before detector observation and skip trusted baseline labeling:
+
+```bash
+ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
+In this mode, `detector.csv` should show candidate streams under the same BSSID. The detector can report that multiple streams exist and score their evidence, but it must not claim one stream is legitimate solely because it appeared first.
+
 For a good-only false-positive control:
 
 ```bash
@@ -218,7 +226,7 @@ Repeated sequence reversals for the same BSSID are the clearest evil-twin signal
 
 The rolling score is a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity so a single noisy feature is less likely to dominate the final verdict.
 
-For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, and `stream_match_cost`. The detector can identify a likely rogue over-the-air stream, but it does not know the NITOS node name unless you compare it with the experiment metadata.
+For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, and `stream_match_cost`. In baseline-assisted mode, stream roles can be `baseline_like` or `likely_rogue`. In zero-day mode, roles are candidate labels because no stream is trusted ahead of time.
 
 ## Run Detector Manually
 

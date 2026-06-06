@@ -193,6 +193,10 @@ def stream_rssi_mean(stream):
 
 
 def stream_role(stream, phase, args):
+    if args.zero_day:
+        if stream["packets"] >= args.stream_min_packets:
+            return "candidate_stream"
+        return "new_stream"
     if stream["baseline_packets"] > 0:
         return "baseline_like"
     if phase == "MONITOR" and stream["packets"] >= args.stream_min_packets:
@@ -673,8 +677,8 @@ def detect(args):
     if args.csv:
         print("[*] CSV evidence log: {}".format(args.csv), flush=True)
     print(
-        "[*] Alert cooldown: {}s, summary interval: {}s, baseline: {}s".format(
-            args.alert_cooldown, args.summary_interval, args.baseline_seconds
+        "[*] Alert cooldown: {}s, summary interval: {}s, baseline: {}s, zero_day: {}".format(
+            args.alert_cooldown, args.summary_interval, args.baseline_seconds, args.zero_day
         ),
         flush=True,
     )
@@ -882,6 +886,11 @@ def build_parser():
         type=float,
         default=0.0,
         help="Seconds to treat as legitimate-only baseline before attack evidence is counted.",
+    )
+    parser.add_argument(
+        "--zero-day",
+        action="store_true",
+        help="Treat all observed streams as first-contact candidates; do not assign baseline-like or likely-rogue roles from a trusted baseline.",
     )
     parser.add_argument(
         "--alert-cooldown",

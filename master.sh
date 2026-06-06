@@ -14,6 +14,7 @@ SUMMARY_INTERVAL="${SUMMARY_INTERVAL:-10}"
 ALERT_COOLDOWN="${ALERT_COOLDOWN:-3}"
 BASELINE_SECONDS="${BASELINE_SECONDS:-20}"
 RUN_EVIL="${RUN_EVIL:-1}"
+ZERO_DAY="${ZERO_DAY:-0}"
 EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,6 +29,19 @@ case "$RUN_EVIL" in
         ;;
     *)
         EVIL_ENABLED=1
+        ;;
+esac
+
+case "$ZERO_DAY" in
+    1|true|TRUE|yes|YES)
+        ZERO_DAY_ENABLED=1
+        BASELINE_SECONDS=0
+        if [ "$EXPERIMENT_LABEL" = "hostapd_evil_twin" ]; then
+            EXPERIMENT_LABEL="zero_day_first_contact"
+        fi
+        ;;
+    *)
+        ZERO_DAY_ENABLED=0
         ;;
 esac
 
@@ -68,7 +82,7 @@ for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
     done
 done
 
-echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED"
+echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED"
 echo "[*] Cleanup nodes: ${CLEANUP_NODE_LIST[*]}"
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
@@ -144,6 +158,7 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'traffic_node=%s\n' "${USER2:-none}"
     printf 'cleanup_nodes=%s\n' "${CLEANUP_NODE_LIST[*]}"
     printf 'run_evil=%s\n' "$EVIL_ENABLED"
+    printf 'zero_day=%s\n' "$ZERO_DAY_ENABLED"
     printf 'good_bssid=%s\n' "$GOOD_BSSID"
     printf 'baseline_seconds=%s\n' "$BASELINE_SECONDS"
     printf 'detector_csv=%s\n' "$DETECTOR_CSV"
@@ -157,6 +172,36 @@ ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168
 
 echo "[*] Starting Legitimate AP on $GOOD..."
 ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
+
+if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
+    if [ "$EVIL_ENABLED" -eq 1 ]; then
+        echo "[*] ZERO_DAY=1: starting Evil Twin AP before detector observation..."
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+    else
+        echo "[*] ZERO_DAY=1 with RUN_EVIL=0: detector will observe good-only first contact."
+    fi
+
+    echo "[*] ZERO_DAY=1: starting live detector after APs are already present..."
+    timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --zero-day --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds 0 > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
+    sleep 2
+    ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
+
+    if [ -n "$USER2" ]; then
+        echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
+        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+    else
+        echo "[*] No traffic generator node set; skipping client setup."
+    fi
+
+    echo ""
+    echo "================================================="
+    echo "[+] ZERO-DAY DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
+    echo "[+] Detector log: ssh root@$USER1 'tail -f $REMOTE_DIR/$DETECTOR_LOG'"
+    echo "[+] Detector CSV: ssh root@$USER1 'tail -20 $REMOTE_DIR/$DETECTOR_CSV'"
+    echo "[+] Experiment meta: ssh root@$USER1 'cat $REMOTE_DIR/$DETECTOR_META'"
+    echo "================================================="
+    exit 0
+fi
 
 echo "[*] Starting live detector on $USER1..."
 timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds '$BASELINE_SECONDS' > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true

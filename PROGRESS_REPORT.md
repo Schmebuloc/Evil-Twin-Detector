@@ -42,7 +42,9 @@ The detector currently uses these evidence features:
 
 ## Current Evaluation Results
 
-The current evidence set contains three attack runs and two good-only control runs. The latest pair includes the stream-attribution logic.
+The current evidence set contains three attack runs and two good-only control runs. These are useful controlled experiments, but they are baseline-assisted evaluations. They prove that the pipeline detects same-BSSID interleaving and can separate streams when a clean observation window is available.
+
+They do not yet fully prove the main zero-day first-contact scenario where Good and Evil are already active before detector observation.
 
 | Run | Type | Good | Detector | Baseline alerts | Monitor alerts | Max rolling | Detect delay | Top monitor events | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -61,7 +63,9 @@ The current prototype can detect Evil Twin behavior in the NITOS setup when two 
 - The control run only shows minor RSSI-only noise, and the rolling score stays very low.
 - With stream tracking enabled, the attack run identifies a `LIKELY_ROGUE_STREAM` while the matching control run stays entirely `baseline_like`.
 
-This supports the core claim that a passive WIDS assistant can detect commodity Evil Twin behavior without relying on a long historical baseline.
+This supports the narrower claim that a passive WIDS assistant can detect commodity Evil Twin behavior and can separate same-BSSID beacon traffic into streams in controlled NITOS experiments.
+
+The original project goal is stricter: no trusted baseline and simultaneous first contact. That now needs to be evaluated with `ZERO_DAY=1`.
 
 ## What Is Not Fully Solved Yet
 
@@ -77,14 +81,16 @@ It cannot yet reliably say:
 node086 is the Evil AP.
 ```
 
-That limitation is expected because the detector observes over-the-air beacon telemetry, not NITOS node identities. The new stream-tracking work bridges part of this gap by identifying:
+That limitation is expected because the detector observes over-the-air beacon telemetry, not NITOS node identities. In baseline-assisted mode, stream tracking bridges part of this gap by identifying:
 
 ```text
 stream 0 = baseline-like
 stream 1 = likely rogue
 ```
 
-This is attribution to an over-the-air stream, not direct physical node naming. In the latest attack stream run, the detector reported `LIKELY_ROGUE_STREAM:3203`; in the matching good-only stream control, no rogue stream appeared.
+This is attribution to an over-the-air stream, not direct physical node naming. In the latest baseline-assisted attack stream run, the detector reported `LIKELY_ROGUE_STREAM:3203`; in the matching good-only stream control, no rogue stream appeared.
+
+For the zero-day setting, this wording must change: no stream is allowed to be treated as known-good just because it was seen first. The detector should instead report multiple candidate streams and assign probabilistic suspicion based on sequence, IE, RSSI, and clock behavior.
 
 ## Current Limitations
 
@@ -95,23 +101,32 @@ This is attribution to an over-the-air stream, not direct physical node naming. 
 
 ## Next Technical Steps
 
-1. Repeat stream-attribution experiments.
-   - Run at least two more attack repetitions with stream tracking.
-   - Run at least one longer good-only control.
-   - Confirm `LIKELY_ROGUE_STREAM` only appears during attack conditions.
+1. Run the true zero-day first-contact experiment.
+   - Use `ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh`.
+   - Confirm Good and Evil are both active before detector observation starts.
+   - Confirm stream roles are candidate labels, not trusted baseline labels.
 
-2. Tune stream thresholds if needed.
+2. Implement and tune no-baseline candidate ranking.
+   - Add per-stream rogue probability scores.
+   - Rank streams by sequence conflict, IE consistency, RSSI profile, and clock behavior.
+   - Avoid claiming a single definite Evil AP unless the evidence is strong enough.
+
+3. Repeat zero-day attack/control runs.
+   - At least 3 zero-day attack repetitions.
+   - At least 2 zero-day good-only controls.
+
+4. Tune stream thresholds if needed.
    - `--stream-new-cost`
    - `--stream-min-packets`
    - `--stream-seq-window`
 
-3. Strengthen clock-skew reporting.
+5. Strengthen clock-skew reporting.
    - Decide whether clock skew is a main detection feature or supporting evidence.
    - Compare baseline and monitor `clock_skew_ppm` across repeated runs.
 
-4. Build final evaluation set.
-   - At least 3 attack repetitions.
-   - At least 2 good-only controls.
+6. Build final evaluation set.
+   - At least 3 zero-day attack repetitions.
+   - At least 2 zero-day good-only controls.
    - Optional: test another Evil AP method, such as airbase-ng, if available.
 
 ## Report Direction
@@ -122,10 +137,10 @@ The final report should present the project as a practical confidence engine, no
 The system reliably detects that a claimed AP identity is being transmitted by multiple sources in controlled NITOS Evil Twin experiments, while remaining quiet in good-only control conditions.
 ```
 
-The stream-attribution claim now has first evidence:
+The baseline-assisted stream-attribution claim has first evidence:
 
 ```text
 The system can separate the suspicious BSSID into baseline-like and likely-rogue beacon streams.
 ```
 
-This should still be repeated before presenting it as a final result.
+The true zero-day claim still needs dedicated `ZERO_DAY=1` evidence before presenting it as the final result.
