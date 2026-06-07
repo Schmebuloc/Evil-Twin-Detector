@@ -149,6 +149,7 @@ def new_bucket():
         "first_time": None,
         "first_alert_time": None,
         "first_verdict_time": None,
+        "first_event_times": {},
         "events": Counter(),
         "stream_roles": Counter(),
         "stream_ids": Counter(),
@@ -190,6 +191,9 @@ def add_row(bucket, row, verdict_score):
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
     bucket["events"].update(events)
+    if wall_time is not None:
+        for event in events:
+            bucket["first_event_times"].setdefault(event, wall_time)
     stream_role = row.get("stream_role") or ""
     stream_id = row.get("stream_id") or ""
     if stream_role:
@@ -288,10 +292,17 @@ def load_run(label, csv_path, meta_path, args):
     monitor_start = monitor["first_time"]
     first_alert_delay = None
     first_verdict_delay = None
+    first_detection_delay = None
     if monitor_start is not None and monitor["first_alert_time"] is not None:
         first_alert_delay = monitor["first_alert_time"] - monitor_start
     if monitor_start is not None and monitor["first_verdict_time"] is not None:
         first_verdict_delay = monitor["first_verdict_time"] - monitor_start
+    if zero_day:
+        candidate_time = monitor["first_event_times"].get("ZERO_DAY_ROGUE_CANDIDATE")
+        if monitor_start is not None and candidate_time is not None:
+            first_detection_delay = candidate_time - monitor_start
+    else:
+        first_detection_delay = first_verdict_delay
 
     if run_type == "control":
         if zero_day:
@@ -311,8 +322,7 @@ def load_run(label, csv_path, meta_path, args):
         if zero_day:
             attack_detected = (
                 len(candidate_ids) >= 2
-                and monitor_critical > 0
-                and monitor["max_rolling"] >= args.verdict_score
+                and monitor_events.get("ZERO_DAY_ROGUE_CANDIDATE", 0) > 0
                 and monitor_rate >= args.min_attack_alert_rate
             )
             if attack_detected:
@@ -399,6 +409,7 @@ def load_run(label, csv_path, meta_path, args):
         "max_rolling": monitor["max_rolling"],
         "first_alert_delay": first_alert_delay,
         "first_verdict_delay": first_verdict_delay,
+        "first_detection_delay": first_detection_delay,
         "top_events": fmt_counter(monitor_events),
         "verdict": verdict,
     }
@@ -440,7 +451,7 @@ def markdown_table(results):
             row["top_candidate"],
             row["active_support"],
             str(row["max_rolling"]),
-            fmt_number(row["first_verdict_delay"], 3),
+            fmt_number(row["first_detection_delay"], 3),
             row["top_events"],
             row["verdict"],
         ]
@@ -494,7 +505,7 @@ def aggregate_rows(results):
                     len(controls) - len(clean_controls), len(controls)
                 ),
                 "median_delay": median(
-                    row["first_verdict_delay"] for row in detected
+                    row["first_detection_delay"] for row in detected
                 ),
                 "mean_attack_alert_rate": mean(
                     row["monitor_rate"] for row in attacks
@@ -575,13 +586,13 @@ def print_results(results):
         print(
             "{label}: {verdict} baseline_critical={baseline_critical} "
             "monitor_critical={monitor_critical} first_alert_s={first_alert} "
-            "first_verdict_s={first_verdict}".format(
+            "first_detection_s={first_detection}".format(
                 label=row["label"],
                 verdict=row["verdict"],
                 baseline_critical=row["baseline_critical"],
                 monitor_critical=row["monitor_critical"],
                 first_alert=fmt_number(row["first_alert_delay"], 3),
-                first_verdict=fmt_number(row["first_verdict_delay"], 3),
+                first_detection=fmt_number(row["first_detection_delay"], 3),
             )
         )
 
