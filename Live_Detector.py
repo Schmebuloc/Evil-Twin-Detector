@@ -163,6 +163,7 @@ def rolling_score(state):
     if (
         "ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY" in recent_features
         or "ACTIVE_RESPONSE_TA_DIVERSITY" in recent_features
+        or "ACTIVE_RESPONSE_MATCH_STREAM" in recent_features
     ):
         critical_bonus = max(critical_bonus, 15)
 
@@ -275,6 +276,58 @@ def stream_dominant_fingerprint(stream):
 def stream_ta(stream):
     value, _count = dominant_counter_value(stream["ta_counts"])
     return value
+
+
+def fingerprint_distance(left, right):
+    if not left or not right:
+        return None
+
+    weighted_fields = [
+        (1, 2),  # capability
+        (2, 1),  # beacon interval
+        (3, 2),  # IE count
+        (4, 2),  # vendor IE count
+        (5, 3),  # RSN present
+        (6, 2),  # HT capability present
+        (7, 2),  # HT info present
+    ]
+    compared = 0
+    distance = 0
+    for index, weight in weighted_fields:
+        if left[index] is None or right[index] is None:
+            continue
+        compared += weight
+        if left[index] != right[index]:
+            distance += weight
+
+    if compared == 0:
+        return None
+    return distance
+
+
+def best_stream_for_response(state, sample, args):
+    response_fingerprint = beacon_fingerprint(sample)
+    if not response_fingerprint:
+        return None, None
+
+    candidates = []
+    for stream in state.get("streams", []):
+        if stream["packets"] < args.stream_min_packets:
+            continue
+        stream_fingerprint = stream_dominant_fingerprint(stream)
+        distance = fingerprint_distance(response_fingerprint, stream_fingerprint)
+        if distance is None:
+            continue
+        candidates.append((distance, stream))
+
+    if not candidates:
+        return None, None
+
+    candidates.sort(key=lambda item: (item[0], -item[1]["packets"]))
+    best_distance, best_stream = candidates[0]
+    if best_distance > args.challenge_stream_match_distance:
+        return None, best_distance
+    return best_stream, best_distance
 
 
 def stream_packet_share(stream, state):
@@ -626,6 +679,9 @@ def open_csv(path):
             "challenge_response_count",
             "challenge_distinct_fingerprints",
             "challenge_distinct_ta",
+            "challenge_top_stream",
+            "challenge_top_stream_count",
+            "challenge_top_stream_share",
             "challenge_rssi_stdev",
             "events",
             "score",
@@ -883,12 +939,24 @@ def challenge_metrics(state):
             "challenge_response_count": 0,
             "challenge_distinct_fingerprints": 0,
             "challenge_distinct_ta": 0,
+            "challenge_top_stream": "",
+            "challenge_top_stream_count": 0,
+            "challenge_top_stream_share": "",
             "challenge_rssi_stdev": "",
         }
+    top_stream, top_count = dominant_counter_value(state["challenge_stream_matches"])
+    top_share = (
+        float(top_count) / state["challenge_response_count"]
+        if state["challenge_response_count"]
+        else 0.0
+    )
     return {
         "challenge_response_count": state["challenge_response_count"],
         "challenge_distinct_fingerprints": len(state["challenge_fingerprint_counts"]),
         "challenge_distinct_ta": len(state["challenge_ta_counts"]),
+        "challenge_top_stream": top_stream if top_stream is not None else "",
+        "challenge_top_stream_count": top_count,
+        "challenge_top_stream_share": "{:.3f}".format(top_share),
         "challenge_rssi_stdev": "{:.3f}".format(
             stream_rssi_stdev({"rssi_samples": state["challenge_rssi_samples"]})
         ),
@@ -903,6 +971,10 @@ def update_challenge_response_model(state, sample, args):
     if sample.get("ta"):
         state["challenge_ta_counts"][sample["ta"]] += 1
     state["challenge_rssi_samples"].append(sample.get("rssi"))
+    matched_stream, match_distance = best_stream_for_response(state, sample, args)
+    if matched_stream is not None:
+        state["challenge_stream_matches"][matched_stream["id"]] += 1
+    state["challenge_last_match_distance"] = match_distance
 
     score = 0
     events = []
@@ -931,6 +1003,16 @@ def update_challenge_response_model(state, sample, args):
     if events and stream_rssi_stdev({"rssi_samples": state["challenge_rssi_samples"]}) >= args.challenge_rssi_stdev_db:
         events.append("ACTIVE_RESPONSE_RSSI_SPREAD")
         score += args.challenge_rssi_weight
+
+    top_stream, top_count = dominant_counter_value(state["challenge_stream_matches"])
+    if (
+        top_stream is not None
+        and top_count >= args.challenge_stream_match_min_count
+        and float(top_count) / state["challenge_response_count"]
+        >= args.challenge_stream_match_min_share
+    ):
+        events.append("ACTIVE_RESPONSE_MATCH_STREAM")
+        score += args.challenge_stream_match_weight
 
     return min(score, 100), events, challenge_metrics(state)
 
@@ -1012,6 +1094,9 @@ def write_csv_row(
             "challenge_response_count": challenge["challenge_response_count"],
             "challenge_distinct_fingerprints": challenge["challenge_distinct_fingerprints"],
             "challenge_distinct_ta": challenge["challenge_distinct_ta"],
+            "challenge_top_stream": challenge["challenge_top_stream"],
+            "challenge_top_stream_count": challenge["challenge_top_stream_count"],
+            "challenge_top_stream_share": challenge["challenge_top_stream_share"],
             "challenge_rssi_stdev": challenge["challenge_rssi_stdev"],
             "events": "+".join(events),
             "score": score,
@@ -1054,6 +1139,9 @@ def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, event
             "challenge_response_count": metrics.get("challenge_response_count", 0),
             "challenge_distinct_fingerprints": metrics.get("challenge_distinct_fingerprints", 0),
             "challenge_distinct_ta": metrics.get("challenge_distinct_ta", 0),
+            "challenge_top_stream": metrics.get("challenge_top_stream", ""),
+            "challenge_top_stream_count": metrics.get("challenge_top_stream_count", 0),
+            "challenge_top_stream_share": metrics.get("challenge_top_stream_share", ""),
             "challenge_rssi_stdev": metrics.get("challenge_rssi_stdev", ""),
             "events": "+".join(events),
             "score": score,
@@ -1210,6 +1298,8 @@ def detect(args):
                     "challenge_response_count": 0,
                     "challenge_fingerprint_counts": Counter(),
                     "challenge_ta_counts": Counter(),
+                    "challenge_stream_matches": Counter(),
+                    "challenge_last_match_distance": None,
                     "challenge_rssi_samples": deque(maxlen=args.challenge_rssi_window),
                     "streams": [],
                     "pending_events": defaultdict(lambda: {"count": 0}),
@@ -1608,6 +1698,30 @@ def build_parser():
         type=int,
         default=50,
         help="Probe Response RSSI samples kept for active challenge scoring.",
+    )
+    parser.add_argument(
+        "--challenge-stream-match-distance",
+        type=int,
+        default=2,
+        help="Maximum fingerprint distance for matching a Probe Response to a beacon stream.",
+    )
+    parser.add_argument(
+        "--challenge-stream-match-min-count",
+        type=int,
+        default=4,
+        help="Probe Response matches required before active response stream support can score.",
+    )
+    parser.add_argument(
+        "--challenge-stream-match-min-share",
+        type=float,
+        default=0.60,
+        help="Minimum share of Probe Responses matching one stream before active support can score.",
+    )
+    parser.add_argument(
+        "--challenge-stream-match-weight",
+        type=int,
+        default=15,
+        help="Score contribution when active Probe Responses consistently match one stream.",
     )
     parser.add_argument(
         "--verdict-alerts",

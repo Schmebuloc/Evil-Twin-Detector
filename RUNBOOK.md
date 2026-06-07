@@ -92,7 +92,7 @@ Optional active challenge, using node080 as the challenger:
 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
-This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Probe Responses are excluded from beacon-stream splitting and sequence scoring, but they can contribute separate active-response diversity evidence after conservative thresholds.
+This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Probe Responses are excluded from beacon-stream splitting and sequence scoring, but they can contribute separate active-response diversity or response-to-stream matching evidence after conservative thresholds.
 
 Expected analyzer interpretation for a successful zero-day attack run:
 
@@ -102,6 +102,7 @@ stream_roles: candidate_stream:...
 stream_ids: 0:candidate_stream:..., 1:candidate_stream:...
 zero_day_candidates: s1 score=... top_rows=... clock_rms=...us clock_skew=...ppm reasons=...
 frame_types: beacon:..., probe_resp:...
+active_response_match: top_streams=...
 PASS_ZERO_DAY_DETECTION
 ```
 
@@ -290,6 +291,8 @@ Expected extra evidence:
 
 - `frame_types` includes `probe_resp`
 - `active_challenge` shows response count and fingerprint/TA diversity
+- `active_response_match` shows whether Probe Responses consistently match one candidate stream
+- `ACTIVE_RESPONSE_MATCH_STREAM` appears only if Probe Responses consistently support a stream
 - `zero_day_candidates` still ranks a candidate stream
 - active challenge control, `RUN_EVIL=0 ACTIVE_CHALLENGE=1 ZERO_DAY=1 ...`, should not produce `ZERO_DAY_ROGUE_CANDIDATE`
 

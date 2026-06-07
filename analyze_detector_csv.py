@@ -113,6 +113,9 @@ def has_critical_sequence_evidence(bucket):
         or bucket["events"].get("NEW_BEACON_STREAM")
         or bucket["events"].get("LIKELY_ROGUE_STREAM")
         or bucket["events"].get("ZERO_DAY_ROGUE_CANDIDATE")
+        or bucket["events"].get("ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY")
+        or bucket["events"].get("ACTIVE_RESPONSE_TA_DIVERSITY")
+        or bucket["events"].get("ACTIVE_RESPONSE_MATCH_STREAM")
     )
 
 
@@ -139,6 +142,12 @@ def new_bucket():
         "stream_clock_rms_us": defaultdict(list),
         "stream_clock_skew_ppm": defaultdict(list),
         "frame_types": Counter(),
+        "challenge_max_responses": 0,
+        "challenge_max_fingerprints": 0,
+        "challenge_max_ta": 0,
+        "challenge_top_streams": Counter(),
+        "challenge_top_stream_share": [],
+        "challenge_rssi_stdev": [],
         "rssi": [],
         "clock_rms_us": [],
         "clock_skew_ppm": [],
@@ -161,6 +170,25 @@ def add_row(bucket, row, verdict_score):
 
     bucket["rows"] += 1
     bucket["frame_types"][row.get("frame_type") or "beacon"] += 1
+    bucket["challenge_max_responses"] = max(
+        bucket["challenge_max_responses"],
+        parse_int(row.get("challenge_response_count")) or 0,
+    )
+    bucket["challenge_max_fingerprints"] = max(
+        bucket["challenge_max_fingerprints"],
+        parse_int(row.get("challenge_distinct_fingerprints")) or 0,
+    )
+    bucket["challenge_max_ta"] = max(
+        bucket["challenge_max_ta"],
+        parse_int(row.get("challenge_distinct_ta")) or 0,
+    )
+    top_stream = row.get("challenge_top_stream") or ""
+    if top_stream:
+        bucket["challenge_top_streams"][top_stream] += 1
+    bucket["challenge_top_stream_share"].append(
+        parse_float(row.get("challenge_top_stream_share"))
+    )
+    bucket["challenge_rssi_stdev"].append(parse_float(row.get("challenge_rssi_stdev")))
     bucket["score_sum"] += score
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
@@ -320,6 +348,21 @@ def analyze(path, args):
             )
             print("    top_events: {}".format(fmt_counter(bucket["events"])))
             print("    frame_types: {}".format(fmt_counter(bucket["frame_types"])))
+            if bucket["frame_types"].get("probe_resp"):
+                print(
+                    "    active_challenge: responses={} fingerprints={} ta={} rssi_stdev_avg={}".format(
+                        bucket["challenge_max_responses"],
+                        bucket["challenge_max_fingerprints"],
+                        bucket["challenge_max_ta"],
+                        fmt_number(mean(bucket["challenge_rssi_stdev"]), 3),
+                    )
+                )
+                print(
+                    "    active_response_match: top_streams={} top_share_avg={}".format(
+                        fmt_counter(bucket["challenge_top_streams"]),
+                        fmt_number(mean(bucket["challenge_top_stream_share"]), 3),
+                    )
+                )
             if bucket["stream_roles"]:
                 print(
                     "    stream_roles: {} stream_ids: {}".format(
