@@ -20,6 +20,7 @@ CHALLENGE_SSID="${CHALLENGE_SSID:-Iliadis}"
 CHALLENGE_ROUNDS="${CHALLENGE_ROUNDS:-20}"
 CHALLENGE_INTERVAL="${CHALLENGE_INTERVAL:-1}"
 CHALLENGE_LOG="${CHALLENGE_LOG:-active_challenge.log}"
+CAPTURE_SECONDS="${CAPTURE_SECONDS:-0}"
 EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +28,42 @@ PROJECT_NAME="$(basename "$PROJECT_DIR")"
 REMOTE_DIR="/root/$PROJECT_NAME"
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
 STARTED_AT_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+DETECTOR_STARTED_AT_EPOCH=0
+
+case "$CAPTURE_SECONDS" in
+    ''|*[!0-9]*)
+        echo "[-] CAPTURE_SECONDS must be a non-negative integer."
+        exit 1
+        ;;
+esac
+
+finish_timed_capture() {
+    if [ "$CAPTURE_SECONDS" -eq 0 ]; then
+        return
+    fi
+
+    local now elapsed remaining
+    now="$(date +%s)"
+    elapsed=$((now - DETECTOR_STARTED_AT_EPOCH))
+    remaining=$((CAPTURE_SECONDS - elapsed))
+    if [ "$remaining" -gt 0 ]; then
+        echo "[*] Fixed capture window: waiting ${remaining}s (${CAPTURE_SECONDS}s total)..."
+        sleep "$remaining"
+    fi
+
+    echo "[*] Fixed capture window complete; stopping detector cleanly..."
+    ssh "${SSH_OPTS[@]}" "root@$USER1" \
+        "pkill -INT -f '[L]ive_Detector.py' 2>/dev/null || true"
+    sleep 2
+    if ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null"; then
+        echo "[!] Detector is still running after SIGINT; stopping it with SIGTERM."
+        ssh "${SSH_OPTS[@]}" "root@$USER1" \
+            "pkill -TERM -f '[L]ive_Detector.py' 2>/dev/null || true"
+        sleep 1
+    fi
+    ssh "${SSH_OPTS[@]}" "root@$USER1" \
+        "test -s '$REMOTE_DIR/$DETECTOR_CSV' && echo '[+] Timed detector CSV is ready.' || { echo '[-] Timed detector CSV is empty or missing.'; exit 1; }"
+}
 
 case "$RUN_EVIL" in
     0|false|FALSE|no|NO|skip|SKIP)
@@ -109,7 +146,7 @@ for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
     done
 done
 
-echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED ACTIVE_CHALLENGE=$ACTIVE_CHALLENGE_ENABLED"
+echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED ACTIVE_CHALLENGE=$ACTIVE_CHALLENGE_ENABLED CAPTURE_SECONDS=$CAPTURE_SECONDS"
 echo "[*] Cleanup nodes: ${CLEANUP_NODE_LIST[*]}"
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
@@ -191,6 +228,7 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'challenge_node=%s\n' "${USER2:-none}"
     printf 'challenge_rounds=%s\n' "$CHALLENGE_ROUNDS"
     printf 'challenge_interval=%s\n' "$CHALLENGE_INTERVAL"
+    printf 'capture_seconds=%s\n' "$CAPTURE_SECONDS"
     printf 'good_bssid=%s\n' "$GOOD_BSSID"
     printf 'baseline_seconds=%s\n' "$BASELINE_SECONDS"
     printf 'detector_csv=%s\n' "$DETECTOR_CSV"
@@ -214,6 +252,7 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
     fi
 
     echo "[*] ZERO_DAY=1: starting live detector after APs are already present..."
+    DETECTOR_STARTED_AT_EPOCH="$(date +%s)"
     timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --zero-day $DETECTOR_EXTRA_ARGS --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds 0 > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
     sleep 2
     ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
@@ -229,9 +268,15 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
         echo "[*] No traffic generator node set; skipping client setup."
     fi
 
+    finish_timed_capture
+
     echo ""
     echo "================================================="
-    echo "[+] ZERO-DAY DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
+    if [ "$CAPTURE_SECONDS" -gt 0 ]; then
+        echo "[+] ZERO-DAY CAPTURE COMPLETE. EVIDENCE IS READY."
+    else
+        echo "[+] ZERO-DAY DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
+    fi
     echo "[+] Detector log: ssh root@$USER1 'tail -f $REMOTE_DIR/$DETECTOR_LOG'"
     echo "[+] Detector CSV: ssh root@$USER1 'tail -20 $REMOTE_DIR/$DETECTOR_CSV'"
     echo "[+] Experiment meta: ssh root@$USER1 'cat $REMOTE_DIR/$DETECTOR_META'"
@@ -243,6 +288,7 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
 fi
 
 echo "[*] Starting live detector on $USER1..."
+DETECTOR_STARTED_AT_EPOCH="$(date +%s)"
 timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py $DETECTOR_EXTRA_ARGS --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds '$BASELINE_SECONDS' > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
 sleep 2
 ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
@@ -270,9 +316,15 @@ else
     echo "[*] No traffic generator node set; skipping client setup."
 fi
 
+finish_timed_capture
+
 echo ""
 echo "================================================="
-echo "[+] DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
+if [ "$CAPTURE_SECONDS" -gt 0 ]; then
+    echo "[+] CAPTURE COMPLETE. EVIDENCE IS READY."
+else
+    echo "[+] DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
+fi
 echo "[+] Detector log: ssh root@$USER1 'tail -f $REMOTE_DIR/$DETECTOR_LOG'"
 echo "[+] Detector CSV: ssh root@$USER1 'tail -20 $REMOTE_DIR/$DETECTOR_CSV'"
 echo "[+] Experiment meta: ssh root@$USER1 'cat $REMOTE_DIR/$DETECTOR_META'"
