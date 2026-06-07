@@ -216,6 +216,13 @@ def load_run(label, csv_path, meta_path, args):
     baseline_events = baseline["events"]
     monitor_critical = sum(count for event, count in monitor_events.items() if event in CRITICAL_EVENTS)
     baseline_critical = sum(count for event, count in baseline_events.items() if event in CRITICAL_EVENTS)
+    zero_day_control_evidence = bool(
+        monitor_events.get("ZERO_DAY_ROGUE_CANDIDATE")
+        or monitor_events.get("SEQ_REPLAY_OR_REVERSAL")
+        or monitor_events.get("SEQ_LARGE_JUMP")
+        or monitor_events.get("ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY")
+        or monitor_events.get("ACTIVE_RESPONSE_TA_DIVERSITY")
+    )
     zero_day = metadata.get("zero_day") == "1"
     active_challenge = metadata.get("active_challenge") == "1"
     candidate_ids = {
@@ -256,7 +263,11 @@ def load_run(label, csv_path, meta_path, args):
 
     if run_type == "control":
         if zero_day:
-            if monitor_rate <= args.control_alert_rate and monitor_critical == 0 and len(candidate_ids) <= 1:
+            if (
+                monitor_rate <= args.control_alert_rate
+                and not zero_day_control_evidence
+                and len(candidate_ids) <= 1
+            ):
                 verdict = "PASS_ZERO_DAY_CONTROL"
             else:
                 verdict = "CHECK_ZERO_DAY_CONTROL"

@@ -446,10 +446,17 @@ def analyze(path, args):
                 for key in monitor["stream_ids"]
                 if ":candidate_stream" in key or ":new_stream" in key
             }
+            zero_day_control_evidence = bool(
+                monitor["events"].get("ZERO_DAY_ROGUE_CANDIDATE")
+                or monitor["events"].get("SEQ_REPLAY_OR_REVERSAL")
+                or monitor["events"].get("SEQ_LARGE_JUMP")
+                or monitor["events"].get("ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY")
+                or monitor["events"].get("ACTIVE_RESPONSE_TA_DIVERSITY")
+            )
             if zero_day_run and (
                 monitor["alerts"] <= args.control_max_alerts
                 and monitor_alert_rate <= args.control_alert_rate
-                and not has_critical_sequence_evidence(monitor)
+                and not zero_day_control_evidence
                 and len(candidate_ids) <= 1
             ):
                 print(

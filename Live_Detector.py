@@ -1005,8 +1005,18 @@ def update_challenge_response_model(state, sample, args):
         score += args.challenge_rssi_weight
 
     top_stream, top_count = dominant_counter_value(state["challenge_stream_matches"])
+    eligible_streams = [
+        stream
+        for stream in state.get("streams", [])
+        if stream["packets"] >= args.stream_min_packets
+    ]
+    ranked_streams = zero_day_stream_rankings(state, args)
+    top_ranked_stream = ranked_streams[0]["id"] if ranked_streams else None
     if (
         top_stream is not None
+        and len(eligible_streams) >= 2
+        and top_ranked_stream is not None
+        and top_stream == top_ranked_stream
         and top_count >= args.challenge_stream_match_min_count
         and float(top_count) / state["challenge_response_count"]
         >= args.challenge_stream_match_min_share
