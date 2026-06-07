@@ -82,7 +82,7 @@ Optional active validation extension:
 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
-This keeps node088 passive, but uses node080 to send ordinary active scan probes for the experiment SSID. The detector includes `PROBE_RESP` telemetry only in this mode. Use it as extra attribution evidence and future-work initiative, not as a replacement for the passive zero-day result.
+This keeps node088 passive, but uses node080 to send ordinary active scan probes for the experiment SSID. The detector includes `PROBE_RESP` telemetry only in this mode. Probe Responses are excluded from beacon-stream splitting, but they can add conservative active-response evidence if multiple stable response fingerprints or transmitter profiles appear.
 
 Run a good-only false-positive control by skipping the Evil AP:
 

@@ -160,6 +160,11 @@ def rolling_score(state):
         critical_bonus = max(critical_bonus, 25)
     if "ZERO_DAY_ROGUE_CANDIDATE" in recent_features:
         critical_bonus = max(critical_bonus, 30)
+    if (
+        "ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY" in recent_features
+        or "ACTIVE_RESPONSE_TA_DIVERSITY" in recent_features
+    ):
+        critical_bonus = max(critical_bonus, 15)
 
     fused = (0.55 * avg_score) + (0.25 * alert_density) + diversity_bonus + critical_bonus
     return min(int(round(fused)), 100)
@@ -618,6 +623,10 @@ def open_csv(path):
             "stream_rogue_rank",
             "stream_rogue_score",
             "stream_rogue_reasons",
+            "challenge_response_count",
+            "challenge_distinct_fingerprints",
+            "challenge_distinct_ta",
+            "challenge_rssi_stdev",
             "events",
             "score",
             "severity",
@@ -868,6 +877,64 @@ def maybe_print_verdict(bssid, state, args):
     state["verdict_printed"] = True
 
 
+def challenge_metrics(state):
+    if not state:
+        return {
+            "challenge_response_count": 0,
+            "challenge_distinct_fingerprints": 0,
+            "challenge_distinct_ta": 0,
+            "challenge_rssi_stdev": "",
+        }
+    return {
+        "challenge_response_count": state["challenge_response_count"],
+        "challenge_distinct_fingerprints": len(state["challenge_fingerprint_counts"]),
+        "challenge_distinct_ta": len(state["challenge_ta_counts"]),
+        "challenge_rssi_stdev": "{:.3f}".format(
+            stream_rssi_stdev({"rssi_samples": state["challenge_rssi_samples"]})
+        ),
+    }
+
+
+def update_challenge_response_model(state, sample, args):
+    state["challenge_response_count"] += 1
+    fingerprint = beacon_fingerprint(sample)
+    if fingerprint:
+        state["challenge_fingerprint_counts"][fingerprint] += 1
+    if sample.get("ta"):
+        state["challenge_ta_counts"][sample["ta"]] += 1
+    state["challenge_rssi_samples"].append(sample.get("rssi"))
+
+    score = 0
+    events = []
+    stable_fingerprints = [
+        fingerprint
+        for fingerprint, count in state["challenge_fingerprint_counts"].items()
+        if count >= args.challenge_min_fingerprint_count
+    ]
+    stable_tas = [
+        ta
+        for ta, count in state["challenge_ta_counts"].items()
+        if count >= args.challenge_min_ta_count
+    ]
+
+    if state["challenge_response_count"] < args.challenge_min_responses:
+        return 0, [], challenge_metrics(state)
+
+    if len(stable_fingerprints) >= 2:
+        events.append("ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY")
+        score += args.challenge_fingerprint_weight
+
+    if len(stable_tas) >= 2:
+        events.append("ACTIVE_RESPONSE_TA_DIVERSITY")
+        score += args.challenge_ta_weight
+
+    if events and stream_rssi_stdev({"rssi_samples": state["challenge_rssi_samples"]}) >= args.challenge_rssi_stdev_db:
+        events.append("ACTIVE_RESPONSE_RSSI_SPREAD")
+        score += args.challenge_rssi_weight
+
+    return min(score, 100), events, challenge_metrics(state)
+
+
 def write_csv_row(
     writer,
     now,
@@ -886,6 +953,7 @@ def write_csv_row(
     rssi_avg = stream_rssi_mean(stream) if stream else None
     rank_info = zero_day_rank_map(state, args).get(stream["id"]) if stream else None
     fingerprint = stream_dominant_fingerprint(stream) if stream else None
+    challenge = challenge_metrics(state)
     writer.writerow(
         {
             "wall_time": "{:.6f}".format(now),
@@ -941,6 +1009,10 @@ def write_csv_row(
             "stream_rogue_rank": rank_info["rank"] if rank_info else "",
             "stream_rogue_score": rank_info["score"] if rank_info else "",
             "stream_rogue_reasons": "|".join(rank_info["reasons"]) if rank_info else "",
+            "challenge_response_count": challenge["challenge_response_count"],
+            "challenge_distinct_fingerprints": challenge["challenge_distinct_fingerprints"],
+            "challenge_distinct_ta": challenge["challenge_distinct_ta"],
+            "challenge_rssi_stdev": challenge["challenge_rssi_stdev"],
             "events": "+".join(events),
             "score": score,
             "severity": severity(score),
@@ -949,6 +1021,48 @@ def write_csv_row(
             "alerts": state["alerts"],
             "baseline_alerts": state["baseline_alerts"],
             "monitor_alerts": state["monitor_alerts"],
+        }
+    )
+
+
+def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, events, score, metrics):
+    writer.writerow(
+        {
+            "wall_time": "{:.6f}".format(now),
+            "phase": phase,
+            "bssid": bssid,
+            "frame_type": sample.get("frame_type") or "probe_resp",
+            "seq": sample["seq"],
+            "tsf": sample["tsf"],
+            "frame_len": sample["frame_len"],
+            "rssi": sample.get("rssi"),
+            "noise": sample.get("noise"),
+            "rx_ns": sample.get("rx_ns"),
+            "ta": sample.get("ta") or "",
+            "ie_hash": sample.get("ie_hash") or "",
+            "capability": (
+                "{:04x}".format(sample["capability"])
+                if sample.get("capability") is not None
+                else ""
+            ),
+            "beacon_interval": sample.get("beacon_interval"),
+            "ie_count": sample.get("ie_count"),
+            "vendor_ie_count": sample.get("vendor_ie_count"),
+            "rsn": sample.get("rsn"),
+            "ht_cap": sample.get("ht_cap"),
+            "ht_info": sample.get("ht_info"),
+            "challenge_response_count": metrics.get("challenge_response_count", 0),
+            "challenge_distinct_fingerprints": metrics.get("challenge_distinct_fingerprints", 0),
+            "challenge_distinct_ta": metrics.get("challenge_distinct_ta", 0),
+            "challenge_rssi_stdev": metrics.get("challenge_rssi_stdev", ""),
+            "events": "+".join(events),
+            "score": score,
+            "severity": severity(score),
+            "rolling_score": rolling_score(state) if state else 0,
+            "packets": state["packets"] if state else 0,
+            "alerts": state["alerts"] if state else 0,
+            "baseline_alerts": state["baseline_alerts"] if state else 0,
+            "monitor_alerts": state["monitor_alerts"] if state else 0,
         }
     )
 
@@ -1022,6 +1136,49 @@ def detect(args):
                 print("[phase] MONITOR started; attack evidence is now counted", flush=True)
                 baseline_done_printed = True
 
+            if sample.get("frame_type") == "probe_resp":
+                state = ap_data.get(bssid)
+                score = 0
+                events = []
+                metrics = challenge_metrics(state)
+                if state:
+                    score, events, metrics = update_challenge_response_model(
+                        state, sample, args
+                    )
+                    if events:
+                        event_text = "+".join(events)
+                        state["alerts"] += 1
+                        if phase == "BASELINE":
+                            state["baseline_alerts"] += 1
+                        else:
+                            state["monitor_alerts"] += 1
+                        state["event_counts"][event_text] += 1
+                        state["feature_counts"].update(events)
+                        state["recent_scores"].append(score)
+                        state["recent_feature_sets"].append(tuple(events))
+                        maybe_print_event(
+                            bssid,
+                            state,
+                            event_text,
+                            score,
+                            {
+                                "delta_seq": 0,
+                                "delta_tsf": 0,
+                                "previous_len": state["last_len"],
+                                "frame_len": frame_len,
+                            },
+                            args,
+                            now,
+                        )
+                        if phase == "MONITOR":
+                            maybe_print_verdict(bssid, state, args)
+                if csv_writer and args.csv_mode == "all":
+                    write_probe_response_csv_row(
+                        csv_writer, now, phase, bssid, sample, state, events, score, metrics
+                    )
+                    csv_handle.flush()
+                continue
+
             if bssid not in ap_data:
                 ap_data[bssid] = {
                     "bssid": bssid,
@@ -1050,6 +1207,10 @@ def detect(args):
                     "baseline_ie_hash": None,
                     "baseline_clock_skews": deque(maxlen=args.clock_window),
                     "baseline_clock_skew_ppm": None,
+                    "challenge_response_count": 0,
+                    "challenge_fingerprint_counts": Counter(),
+                    "challenge_ta_counts": Counter(),
+                    "challenge_rssi_samples": deque(maxlen=args.challenge_rssi_window),
                     "streams": [],
                     "pending_events": defaultdict(lambda: {"count": 0}),
                     "last_print_by_event": {},
@@ -1399,6 +1560,54 @@ def build_parser():
         type=float,
         default=25.0,
         help="No-baseline stream clock-skew outlier threshold in ppm.",
+    )
+    parser.add_argument(
+        "--challenge-min-responses",
+        type=int,
+        default=8,
+        help="Probe Responses required before active-challenge evidence can score.",
+    )
+    parser.add_argument(
+        "--challenge-min-fingerprint-count",
+        type=int,
+        default=3,
+        help="Occurrences required before a Probe Response fingerprint is treated as stable.",
+    )
+    parser.add_argument(
+        "--challenge-min-ta-count",
+        type=int,
+        default=3,
+        help="Occurrences required before a Probe Response transmitter address is treated as stable.",
+    )
+    parser.add_argument(
+        "--challenge-fingerprint-weight",
+        type=int,
+        default=20,
+        help="Score contribution for multiple stable Probe Response fingerprints.",
+    )
+    parser.add_argument(
+        "--challenge-ta-weight",
+        type=int,
+        default=25,
+        help="Score contribution for multiple stable Probe Response transmitter addresses.",
+    )
+    parser.add_argument(
+        "--challenge-rssi-weight",
+        type=int,
+        default=10,
+        help="Score contribution for RSSI spread across active challenge responses.",
+    )
+    parser.add_argument(
+        "--challenge-rssi-stdev-db",
+        type=float,
+        default=8.0,
+        help="RSSI standard deviation threshold for active challenge response spread.",
+    )
+    parser.add_argument(
+        "--challenge-rssi-window",
+        type=int,
+        default=50,
+        help="Probe Response RSSI samples kept for active challenge scoring.",
     )
     parser.add_argument(
         "--verdict-alerts",

@@ -92,7 +92,7 @@ Optional active challenge, using node080 as the challenger:
 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
-This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Use this as an optional attribution-strengthening experiment.
+This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Probe Responses are excluded from beacon-stream splitting and sequence scoring, but they can contribute separate active-response diversity evidence after conservative thresholds.
 
 Expected analyzer interpretation for a successful zero-day attack run:
 
@@ -289,10 +289,13 @@ ssh root@node088 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py
 Expected extra evidence:
 
 - `frame_types` includes `probe_resp`
+- `active_challenge` shows response count and fingerprint/TA diversity
 - `zero_day_candidates` still ranks a candidate stream
 - active challenge control, `RUN_EVIL=0 ACTIVE_CHALLENGE=1 ZERO_DAY=1 ...`, should not produce `ZERO_DAY_ROGUE_CANDIDATE`
 
 If `frame_types` shows only `beacon`, node080 did not generate usable probe responses or the detector did not hear them.
+
+If the active challenge control produces rogue candidates, do not use active challenge as primary evidence. Keep the passive zero-day attack/control pair as the main result and treat active challenge as future work.
 
 ## Run Detector Manually
 
