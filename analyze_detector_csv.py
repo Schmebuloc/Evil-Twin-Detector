@@ -37,6 +37,12 @@ def split_events(value):
     return [item for item in value.split("+") if item]
 
 
+def split_reasons(value):
+    if not value:
+        return []
+    return [item for item in value.split("|") if item]
+
+
 def mean(values):
     values = [value for value in values if value is not None]
     return sum(values) / len(values) if values else None
@@ -106,6 +112,7 @@ def has_critical_sequence_evidence(bucket):
         or bucket["events"].get("IE_HASH_CHANGE")
         or bucket["events"].get("NEW_BEACON_STREAM")
         or bucket["events"].get("LIKELY_ROGUE_STREAM")
+        or bucket["events"].get("ZERO_DAY_ROGUE_CANDIDATE")
     )
 
 
@@ -125,6 +132,10 @@ def new_bucket():
         "events": Counter(),
         "stream_roles": Counter(),
         "stream_ids": Counter(),
+        "stream_rows": Counter(),
+        "stream_top_rows": Counter(),
+        "stream_max_scores": defaultdict(float),
+        "stream_reasons": defaultdict(Counter),
         "rssi": [],
         "clock_rms_us": [],
         "clock_skew_ppm": [],
@@ -156,6 +167,15 @@ def add_row(bucket, row, verdict_score):
         bucket["stream_roles"][stream_role] += 1
     if stream_id:
         bucket["stream_ids"]["{}:{}".format(stream_id, stream_role or "unknown")] += 1
+        bucket["stream_rows"][stream_id] += 1
+        rogue_score = parse_float(row.get("stream_rogue_score")) or 0.0
+        bucket["stream_max_scores"][stream_id] = max(
+            bucket["stream_max_scores"][stream_id], rogue_score
+        )
+        if (row.get("stream_rogue_rank") or "") == "1":
+            bucket["stream_top_rows"][stream_id] += 1
+        for reason in split_reasons(row.get("stream_rogue_reasons")):
+            bucket["stream_reasons"][stream_id][reason] += 1
     bucket["rssi"].append(parse_float(row.get("rssi")))
     bucket["clock_rms_us"].append(parse_float(row.get("clock_rms_us")))
     bucket["clock_skew_ppm"].append(parse_float(row.get("clock_skew_ppm")))
@@ -188,6 +208,33 @@ def load_rows(path, target_bssid):
                 continue
             rows.append(row)
         return rows
+
+
+def format_stream_candidates(bucket, limit=3):
+    if not bucket["stream_rows"]:
+        return "none"
+    ranked = sorted(
+        bucket["stream_rows"],
+        key=lambda stream_id: (
+            bucket["stream_max_scores"].get(stream_id, 0.0),
+            bucket["stream_top_rows"].get(stream_id, 0),
+            bucket["stream_rows"].get(stream_id, 0),
+        ),
+        reverse=True,
+    )
+    parts = []
+    for stream_id in ranked[:limit]:
+        reasons = fmt_counter(bucket["stream_reasons"].get(stream_id, Counter()), 3)
+        parts.append(
+            "s{} score={} top_rows={} rows={} reasons={}".format(
+                stream_id,
+                fmt_number(bucket["stream_max_scores"].get(stream_id, 0.0), 1),
+                bucket["stream_top_rows"].get(stream_id, 0),
+                bucket["stream_rows"].get(stream_id, 0),
+                reasons,
+            )
+        )
+    return "; ".join(parts)
 
 
 def analyze(path, args):
@@ -266,6 +313,12 @@ def analyze(path, args):
                         fmt_counter(bucket["stream_ids"]),
                     )
                 )
+            if zero_day_run and bucket["stream_rows"]:
+                print(
+                    "    zero_day_candidates: {}".format(
+                        format_stream_candidates(bucket)
+                    )
+                )
             print(
                 "    rssi_avg={} rssi_range={}..{} clock_rms_avg_us={} "
                 "clock_rms_max_us={} clock_skew_avg_ppm={} clock_skew_range_ppm={}..{}".format(
@@ -303,12 +356,19 @@ def analyze(path, args):
                 for key in monitor["stream_ids"]
                 if ":candidate_stream" in key or ":new_stream" in key
             }
+            top_candidates = format_stream_candidates(monitor, 1)
             if monitor["rows"] == 0:
                 print("- {}: zero-day run has no monitor rows.".format(bssid))
+            elif monitor["events"].get("ZERO_DAY_ROGUE_CANDIDATE"):
+                print(
+                    "- {}: zero-day detection is supported and the detector ranked a top rogue candidate stream: {}.".format(
+                        bssid, top_candidates
+                    )
+                )
             elif len(candidate_ids) >= 2 and has_critical_sequence_evidence(monitor):
                 print(
-                    "- {}: zero-day evidence shows {} candidate streams under one BSSID with critical interleaving; detection is supported, but candidate ranking is still needed for evil-source attribution.".format(
-                        bssid, len(candidate_ids)
+                    "- {}: zero-day evidence shows {} candidate streams under one BSSID with critical interleaving; detection is supported, but the candidate score did not cross the attribution threshold. Top stream so far: {}.".format(
+                        bssid, len(candidate_ids), top_candidates
                     )
                 )
             elif len(candidate_ids) >= 2:

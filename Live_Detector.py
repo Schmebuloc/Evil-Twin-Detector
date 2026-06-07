@@ -7,6 +7,9 @@ The modified driver sends beacon telemetry as:
 Newer builds also include:
     RSSI:<db>,NOISE:<db>,RXNS:<ktime_ns>,IEHASH:<fnv32>
 
+Current builds add beacon fingerprint hints:
+    TA:<mac>,CAP:<hex>,BI:<tu>,IECOUNT:<n>,VENDORIES:<n>,RSN:<0|1>,HTCAP:<0|1>
+
 This detector keeps the old one-command behavior, but adds:
     - target BSSID filtering for controlled experiments
     - grouped alerts so repeated events do not flood the terminal
@@ -29,6 +32,16 @@ NETLINK_WIDS = 31
 MULTICAST_GROUP = 1
 SEQ_MODULO = 4096
 ZERO_BSSID = "00:00:00:00:00:00"
+FINGERPRINT_FIELDS = (
+    "ta",
+    "capability",
+    "beacon_interval",
+    "ie_count",
+    "vendor_ie_count",
+    "rsn",
+    "ht_cap",
+    "ht_info",
+)
 
 
 def normalize_bssid(value):
@@ -43,6 +56,15 @@ def parse_target_bssids(value):
         for item in value.replace(";", ",").split(",")
         if item.strip()
     }
+
+
+def parse_int_value(value, base=10):
+    if value in (None, ""):
+        return None
+    try:
+        return int(value, base)
+    except ValueError:
+        return int(value, 0)
 
 
 def parse_payload(data):
@@ -73,15 +95,23 @@ def parse_payload(data):
             "frame_len": int(fields["LEN"]),
         }
         optional_ints = {
-            "RSSI": "rssi",
-            "NOISE": "noise",
-            "RXNS": "rx_ns",
+            "RSSI": ("rssi", 10),
+            "NOISE": ("noise", 10),
+            "RXNS": ("rx_ns", 10),
+            "CAP": ("capability", 16),
+            "BI": ("beacon_interval", 10),
+            "IECOUNT": ("ie_count", 10),
+            "VENDORIES": ("vendor_ie_count", 10),
+            "RSN": ("rsn", 10),
+            "HTCAP": ("ht_cap", 10),
+            "HTINFO": ("ht_info", 10),
         }
-        for field_name, sample_name in optional_ints.items():
+        for field_name, (sample_name, base) in optional_ints.items():
             if field_name in fields:
-                sample[sample_name] = int(fields[field_name])
+                sample[sample_name] = parse_int_value(fields[field_name], base)
             else:
                 sample[sample_name] = None
+        sample["ta"] = normalize_bssid(fields["TA"]) if fields.get("TA") else None
         sample["ie_hash"] = fields.get("IEHASH")
         return sample
     except ValueError:
@@ -127,6 +157,8 @@ def rolling_score(state):
         critical_bonus = 20
     if "LIKELY_ROGUE_STREAM" in recent_features:
         critical_bonus = max(critical_bonus, 25)
+    if "ZERO_DAY_ROGUE_CANDIDATE" in recent_features:
+        critical_bonus = max(critical_bonus, 30)
 
     fused = (0.55 * avg_score) + (0.25 * alert_density) + diversity_bonus + critical_bonus
     return min(int(round(fused)), 100)
@@ -192,6 +224,130 @@ def stream_rssi_mean(stream):
     return mean(values) if values else None
 
 
+def stream_rssi_stdev(stream):
+    values = [value for value in stream["rssi_samples"] if value is not None]
+    return stdev(values) if len(values) >= 2 else 0.0
+
+
+def beacon_fingerprint(sample):
+    values = tuple(sample.get(name) for name in FINGERPRINT_FIELDS)
+    if all(value in (None, "") for value in values):
+        return None
+    return values
+
+
+def fingerprint_text(fingerprint):
+    if not fingerprint:
+        return ""
+    return "ta={};cap={};bi={};ies={};vendor={};rsn={};htcap={};htinfo={}".format(
+        fingerprint[0] or "",
+        "" if fingerprint[1] is None else "{:04x}".format(fingerprint[1]),
+        "" if fingerprint[2] is None else fingerprint[2],
+        "" if fingerprint[3] is None else fingerprint[3],
+        "" if fingerprint[4] is None else fingerprint[4],
+        "" if fingerprint[5] is None else fingerprint[5],
+        "" if fingerprint[6] is None else fingerprint[6],
+        "" if fingerprint[7] is None else fingerprint[7],
+    )
+
+
+def stream_dominant_fingerprint(stream):
+    fingerprint, _count = dominant_counter_value(stream["fingerprint_counts"])
+    return fingerprint
+
+
+def stream_ta(stream):
+    value, _count = dominant_counter_value(stream["ta_counts"])
+    return value
+
+
+def stream_packet_share(stream, state):
+    total = sum(item["packets"] for item in state.get("streams", []))
+    return float(stream["packets"]) / total if total else 0.0
+
+
+def zero_day_stream_rankings(state, args):
+    streams = [
+        stream
+        for stream in state.get("streams", [])
+        if stream["packets"] >= args.stream_min_packets
+    ]
+    if not args.zero_day or len(streams) < 2:
+        return []
+
+    fingerprint_counts = Counter()
+    ta_counts = Counter()
+    for stream in streams:
+        fingerprint = stream_dominant_fingerprint(stream)
+        if fingerprint:
+            fingerprint_counts[fingerprint] += stream["packets"]
+        ta = stream_ta(stream)
+        if ta:
+            ta_counts[ta] += stream["packets"]
+
+    dominant_fingerprint, _fp_count = dominant_counter_value(fingerprint_counts)
+    dominant_ta, _ta_count = dominant_counter_value(ta_counts)
+    rankings = []
+    for stream in streams:
+        score = 0
+        reasons = []
+        monitor_packets = max(stream["monitor_packets"], stream["packets"], 1)
+        conflict_rate = 100.0 * stream["sequence_conflicts"] / monitor_packets
+        if stream["sequence_conflicts"]:
+            score += min(40, 12 + int(round(conflict_rate)))
+            reasons.append("seq_conflicts={}".format(stream["sequence_conflicts"]))
+
+        fingerprint = stream_dominant_fingerprint(stream)
+        if dominant_fingerprint and fingerprint and fingerprint != dominant_fingerprint:
+            score += args.stream_fingerprint_weight
+            reasons.append("fingerprint_minority")
+        if stream["fingerprint_changes"]:
+            score += min(20, 5 + stream["fingerprint_changes"])
+            reasons.append("fingerprint_changes={}".format(stream["fingerprint_changes"]))
+
+        ta = stream_ta(stream)
+        if ta and ta != state.get("bssid"):
+            score += 35
+            reasons.append("ta_differs_from_bssid")
+        elif dominant_ta and ta and ta != dominant_ta:
+            score += 25
+            reasons.append("ta_minority")
+
+        share = stream_packet_share(stream, state)
+        if share < args.stream_min_share:
+            score += 10
+            reasons.append("minority_share={:.1f}%".format(share * 100.0))
+
+        rssi_sigma = stream_rssi_stdev(stream)
+        if rssi_sigma >= args.stream_rssi_stdev_db:
+            score += 10
+            reasons.append("rssi_sigma={:.1f}".format(rssi_sigma))
+
+        clock_rms = stream.get("clock_rms_us") or 0.0
+        if clock_rms >= args.stream_clock_rms_us:
+            score += 10
+            reasons.append("clock_rms={:.1f}us".format(clock_rms))
+
+        rankings.append(
+            {
+                "id": stream["id"],
+                "score": min(score, 100),
+                "reasons": reasons or ["insufficient_distinguishing_evidence"],
+                "fingerprint": fingerprint_text(fingerprint),
+                "packets": stream["packets"],
+            }
+        )
+
+    rankings.sort(key=lambda item: (item["score"], item["packets"]), reverse=True)
+    for index, item in enumerate(rankings, start=1):
+        item["rank"] = index
+    return rankings
+
+
+def zero_day_rank_map(state, args):
+    return {item["id"]: item for item in zero_day_stream_rankings(state, args)}
+
+
 def stream_role(stream, phase, args):
     if args.zero_day:
         if stream["packets"] >= args.stream_min_packets:
@@ -207,21 +363,42 @@ def stream_role(stream, phase, args):
 def format_streams(state, args):
     if not state.get("streams"):
         return "none"
+    rankings = zero_day_rank_map(state, args)
     parts = []
     for stream in state["streams"]:
         role = stream_role(stream, "MONITOR", args)
         rssi_avg = stream_rssi_mean(stream)
         rssi_text = "n/a" if rssi_avg is None else "{:.1f}".format(rssi_avg)
+        rank = rankings.get(stream["id"])
+        rank_text = ""
+        if rank:
+            rank_text = "/rank={rank}/zscore={score}".format(
+                rank=rank["rank"], score=rank["score"]
+            )
         parts.append(
-            "s{id}:{role}/pkts={packets}/base={baseline}/rssi={rssi}".format(
+            "s{id}:{role}/pkts={packets}/base={baseline}/rssi={rssi}{rank}".format(
                 id=stream["id"],
                 role=role,
                 packets=stream["packets"],
                 baseline=stream["baseline_packets"],
                 rssi=rssi_text,
+                rank=rank_text,
             )
         )
     return ";".join(parts)
+
+
+def format_zero_day_top_candidate(state, args):
+    rankings = zero_day_stream_rankings(state, args)
+    if not rankings:
+        return "none"
+    top = rankings[0]
+    return "s{id}/rank={rank}/score={score}/reasons={reasons}".format(
+        id=top["id"],
+        rank=top["rank"],
+        score=top["score"],
+        reasons="|".join(top["reasons"][:3]),
+    )
 
 
 def create_stream(stream_id, sample, phase, now):
@@ -235,12 +412,20 @@ def create_stream(stream_id, sample, phase, now):
         "last_rx_ns": sample.get("rx_ns"),
         "last_len": sample["frame_len"],
         "last_ie_hash": sample.get("ie_hash"),
+        "last_fingerprint": None,
         "packets": 0,
         "baseline_packets": 0,
         "monitor_packets": 0,
         "seq_errors": 0,
+        "sequence_conflicts": 0,
+        "fingerprint_changes": 0,
         "rssi_samples": deque(maxlen=30),
         "ie_hash_counts": Counter(),
+        "fingerprint_counts": Counter(),
+        "ta_counts": Counter(),
+        "clock_samples": deque(maxlen=40),
+        "clock_rms_us": 0.0,
+        "clock_skew_ppm": None,
     }
     update_stream(stream, sample, phase, now)
     return stream
@@ -261,6 +446,19 @@ def update_stream(stream, sample, phase, now):
     stream["rssi_samples"].append(sample.get("rssi"))
     if sample.get("ie_hash"):
         stream["ie_hash_counts"][sample["ie_hash"]] += 1
+    fingerprint = beacon_fingerprint(sample)
+    if fingerprint:
+        if stream["last_fingerprint"] and stream["last_fingerprint"] != fingerprint:
+            stream["fingerprint_changes"] += 1
+        stream["fingerprint_counts"][fingerprint] += 1
+        stream["last_fingerprint"] = fingerprint
+    if sample.get("ta"):
+        stream["ta_counts"][sample["ta"]] += 1
+    if sample.get("rx_ns") is not None:
+        stream["clock_samples"].append((sample["rx_ns"], sample["tsf"]))
+        clock_fit = clock_fit_metrics(list(stream["clock_samples"]))
+        stream["clock_rms_us"] = clock_fit["rms_us"]
+        stream["clock_skew_ppm"] = clock_fit["skew_ppm"]
 
 
 def stream_match_cost(stream, sample, args):
@@ -287,6 +485,11 @@ def stream_match_cost(stream, sample, args):
         dominant_hash, _count = dominant_counter_value(stream["ie_hash_counts"])
         if dominant_hash and ie_hash != dominant_hash:
             cost += 25
+
+    fingerprint = beacon_fingerprint(sample)
+    dominant_fingerprint = stream_dominant_fingerprint(stream)
+    if fingerprint and dominant_fingerprint and fingerprint != dominant_fingerprint:
+        cost += args.stream_fingerprint_weight
 
     if sample["frame_len"] != stream["last_len"]:
         cost += 15
@@ -351,7 +554,15 @@ def open_csv(path):
             "delta_rx_us",
             "tsf_rx_jitter_us",
             "jitter_stdev_us",
+            "ta",
             "ie_hash",
+            "capability",
+            "beacon_interval",
+            "ie_count",
+            "vendor_ie_count",
+            "rsn",
+            "ht_cap",
+            "ht_info",
             "clock_rms_us",
             "clock_slope",
             "clock_skew_ppm",
@@ -362,6 +573,11 @@ def open_csv(path):
             "stream_baseline_packets",
             "stream_rssi_avg",
             "stream_match_cost",
+            "stream_fingerprint",
+            "stream_sequence_conflicts",
+            "stream_rogue_rank",
+            "stream_rogue_score",
+            "stream_rogue_reasons",
             "events",
             "score",
             "severity",
@@ -588,12 +804,14 @@ def maybe_print_verdict(bssid, state, args):
 
     print(
         "[verdict] EVIL_TWIN_DETECTED bssid={bssid} monitor_alerts={alerts} "
-        "rolling_score={score} top_events={events} top_features={features} streams={streams}".format(
+        "rolling_score={score} top_events={events} top_features={features} "
+        "top_candidate={candidate} streams={streams}".format(
             bssid=bssid,
             alerts=state["monitor_alerts"],
             score=score,
             events=format_top_events(state["event_counts"]),
             features=format_top_events(state["feature_counts"]),
+            candidate=format_zero_day_top_candidate(state, args),
             streams=format_streams(state, args),
         ),
         flush=True,
@@ -617,6 +835,8 @@ def write_csv_row(
     args,
 ):
     rssi_avg = stream_rssi_mean(stream) if stream else None
+    rank_info = zero_day_rank_map(state, args).get(stream["id"]) if stream else None
+    fingerprint = stream_dominant_fingerprint(stream) if stream else None
     writer.writerow(
         {
             "wall_time": "{:.6f}".format(now),
@@ -635,7 +855,19 @@ def write_csv_row(
             "delta_rx_us": metrics.get("delta_rx_us", ""),
             "tsf_rx_jitter_us": metrics.get("tsf_rx_jitter_us", ""),
             "jitter_stdev_us": metrics.get("jitter_stdev_us", ""),
+            "ta": sample.get("ta") or "",
             "ie_hash": sample.get("ie_hash") or "",
+            "capability": (
+                "{:04x}".format(sample["capability"])
+                if sample.get("capability") is not None
+                else ""
+            ),
+            "beacon_interval": sample.get("beacon_interval"),
+            "ie_count": sample.get("ie_count"),
+            "vendor_ie_count": sample.get("vendor_ie_count"),
+            "rsn": sample.get("rsn"),
+            "ht_cap": sample.get("ht_cap"),
+            "ht_info": sample.get("ht_info"),
             "clock_rms_us": metrics.get("clock_rms_us", ""),
             "clock_slope": metrics.get("clock_slope", ""),
             "clock_skew_ppm": metrics.get("clock_skew_ppm", ""),
@@ -646,6 +878,11 @@ def write_csv_row(
             "stream_baseline_packets": stream["baseline_packets"] if stream else "",
             "stream_rssi_avg": "{:.2f}".format(rssi_avg) if rssi_avg is not None else "",
             "stream_match_cost": metrics.get("stream_match_cost", ""),
+            "stream_fingerprint": fingerprint_text(fingerprint),
+            "stream_sequence_conflicts": stream["sequence_conflicts"] if stream else "",
+            "stream_rogue_rank": rank_info["rank"] if rank_info else "",
+            "stream_rogue_score": rank_info["score"] if rank_info else "",
+            "stream_rogue_reasons": "|".join(rank_info["reasons"]) if rank_info else "",
             "events": "+".join(events),
             "score": score,
             "severity": severity(score),
@@ -727,6 +964,7 @@ def detect(args):
 
             if bssid not in ap_data:
                 ap_data[bssid] = {
+                    "bssid": bssid,
                     "last_seq": seq,
                     "last_tsf": tsf,
                     "last_len": frame_len,
@@ -768,6 +1006,10 @@ def detect(args):
             delta_tsf = abs(tsf - state["last_tsf"])
             previous_len = state["last_len"]
             score, events = score_events(delta_seq, delta_tsf, frame_len, previous_len, args)
+            if stream and phase != "BASELINE" and (
+                "SEQ_REPLAY_OR_REVERSAL" in events or "SEQ_LARGE_JUMP" in events
+            ):
+                stream["sequence_conflicts"] += 1
             optional_score, optional_events, metrics = score_optional_features(
                 sample, state, delta_tsf, phase, args
             )
@@ -776,6 +1018,15 @@ def detect(args):
             if stream_events:
                 events.extend(stream_events)
                 score = min(score + args.stream_weight * len(stream_events), 100)
+            if args.zero_day and phase == "MONITOR" and stream:
+                rank_info = zero_day_rank_map(state, args).get(stream["id"])
+                if (
+                    rank_info
+                    and rank_info["rank"] == 1
+                    and rank_info["score"] >= args.stream_candidate_score
+                ):
+                    events.append("ZERO_DAY_ROGUE_CANDIDATE")
+                    score = min(score + args.stream_candidate_weight, 100)
             metrics["stream_match_cost"] = "{:.3f}".format(stream_cost)
 
             state["packets"] += 1
@@ -1041,6 +1292,42 @@ def build_parser():
         type=int,
         default=20,
         help="Score contribution for new or likely rogue beacon stream evidence.",
+    )
+    parser.add_argument(
+        "--stream-fingerprint-weight",
+        type=int,
+        default=25,
+        help="Match-cost and ranking contribution for beacon fingerprint differences.",
+    )
+    parser.add_argument(
+        "--stream-candidate-score",
+        type=int,
+        default=35,
+        help="Zero-day stream score required before marking the top stream as a rogue candidate.",
+    )
+    parser.add_argument(
+        "--stream-candidate-weight",
+        type=int,
+        default=30,
+        help="Packet score contribution for ZERO_DAY_ROGUE_CANDIDATE evidence.",
+    )
+    parser.add_argument(
+        "--stream-min-share",
+        type=float,
+        default=0.20,
+        help="Packet share below which a zero-day stream is treated as a minority candidate.",
+    )
+    parser.add_argument(
+        "--stream-rssi-stdev-db",
+        type=float,
+        default=8.0,
+        help="Per-stream RSSI standard deviation threshold used in zero-day ranking.",
+    )
+    parser.add_argument(
+        "--stream-clock-rms-us",
+        type=float,
+        default=50000.0,
+        help="Per-stream clock-fit RMS threshold used in zero-day ranking.",
     )
     parser.add_argument(
         "--verdict-alerts",

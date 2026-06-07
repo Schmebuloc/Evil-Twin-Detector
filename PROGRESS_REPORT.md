@@ -101,15 +101,16 @@ For the zero-day setting, this wording must change: no stream is allowed to be t
 
 ## Next Technical Steps
 
-1. Run the true zero-day first-contact experiment.
+1. Pull and run the updated zero-day detector.
    - Use `ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh`.
    - Confirm Good and Evil are both active before detector observation starts.
    - Confirm stream roles are candidate labels, not trusted baseline labels.
+   - Confirm analyzer output includes `zero_day_candidates` and, when evidence is strong enough, `ZERO_DAY_ROGUE_CANDIDATE`.
 
-2. Implement and tune no-baseline candidate ranking.
-   - Add per-stream rogue probability scores.
-   - Rank streams by sequence conflict, IE consistency, RSSI profile, and clock behavior.
-   - Avoid claiming a single definite Evil AP unless the evidence is strong enough.
+2. Validate no-baseline candidate ranking.
+   - The detector now exports per-stream `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`.
+   - The ranking uses sequence conflicts, beacon fingerprint fields, transmitter address, RSSI profile, and clock behavior.
+   - Avoid claiming a single definite Evil AP unless repeated runs make the same candidate pattern appear.
 
 3. Repeat zero-day attack/control runs.
    - At least 3 zero-day attack repetitions.
@@ -119,6 +120,8 @@ For the zero-day setting, this wording must change: no stream is allowed to be t
    - `--stream-new-cost`
    - `--stream-min-packets`
    - `--stream-seq-window`
+   - `--stream-candidate-score`
+   - `--stream-fingerprint-weight`
 
 5. Strengthen clock-skew reporting.
    - Decide whether clock skew is a main detection feature or supporting evidence.
@@ -143,4 +146,4 @@ The baseline-assisted stream-attribution claim has first evidence:
 The system can separate the suspicious BSSID into baseline-like and likely-rogue beacon streams.
 ```
 
-The true zero-day claim still needs dedicated `ZERO_DAY=1` evidence before presenting it as the final result.
+The true zero-day claim now has the required implementation path: no trusted baseline, candidate stream separation, and probabilistic rogue candidate ranking. It still needs repeated `ZERO_DAY=1` attack/control runs before presenting it as the final result.

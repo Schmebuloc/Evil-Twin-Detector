@@ -6,13 +6,13 @@ The project monitors beacon telemetry exported from a modified `ath9k` driver th
 
 ## Node Roles
 
-Default experiment layout:
+Current four-node reservation layout:
 
 | Role | Node |
 | --- | --- |
-| Good AP | `node084` |
+| Good AP | `node072` |
 | Evil AP | `node086` |
-| Detector | `node079` |
+| Detector | `node088` |
 | Client / traffic node | `node080` |
 
 Override these with environment variables when running `master.sh`.
@@ -56,7 +56,7 @@ Run the full deployment:
 
 ```bash
 chmod +x *.sh
-GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
 Run with only three nodes by leaving `USER2` empty. This is enough for beacon-based detection because the detector does not require a client to see AP beacons:
@@ -71,9 +71,9 @@ Run the actual zero-day first-contact experiment, where Good and Evil are both a
 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
-In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams and reports evidence for multiple sources. It should not be interpreted as knowing the physical NITOS node identity directly.
+In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly.
 
-For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, and a `PASS_ZERO_DAY_DETECTION` verdict. The next step after detection is candidate ranking, not baseline-based good/evil labeling.
+For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, `ZERO_DAY_ROGUE_CANDIDATE` evidence, a ranked `zero_day_candidates` line, and a `PASS_ZERO_DAY_DETECTION` verdict after repeated evaluation.
 
 Run a good-only false-positive control by skipping the Evil AP:
 
@@ -85,7 +85,7 @@ Keep `EVIL=node086` in the control command if that node was used in a previous a
 
 `master.sh` validates active node roles before deployment. If the same node is accidentally assigned twice, it exits before changing any node state.
 
-At the beginning of each run, `master.sh` also clears stale `hostapd`, `wpa_supplicant`, and old detector processes on the active nodes. This prevents an old Evil AP from contaminating the baseline phase.
+At the beginning of each run, `master.sh` also clears stale `hostapd`, `wpa_supplicant`, and old detector processes on the active nodes. This prevents an old Evil AP from contaminating either the baseline-assisted evaluation phase or a zero-day control.
 
 `master.sh` automatically reads the Good AP hardware BSSID, starts the detector with that BSSID as the target filter, and writes:
 
@@ -95,16 +95,16 @@ At the beginning of each run, `master.sh` also clears stale `hostapd`, `wpa_supp
 /root/Evil-Twin-Detector/experiment_meta.txt
 ```
 
-The CSV mode defaults to `all` through `master.sh`, so the evidence file includes both quiet baseline packets and monitor-phase alerts. This is better for the report because the analyzer can prove that the baseline phase was clean.
+The CSV mode defaults to `all` through `master.sh`, so the evidence file includes quiet packets as well as alert packets. In baseline-assisted mode this proves whether the baseline phase was clean; in `ZERO_DAY=1` mode it preserves the full first-contact stream ranking.
 
-By default, `master.sh` now runs a short baseline phase:
+By default, `master.sh` runs a short baseline-assisted evaluation phase:
 
 1. arm the detector
 2. start the legitimate AP
 3. monitor the legitimate AP alone for `20` seconds
 4. start the evil AP with the same BSSID
 
-Tune or skip the baseline:
+Tune or skip the baseline-assisted phase:
 
 ```bash
 BASELINE_SECONDS=30 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
@@ -120,31 +120,32 @@ DETECTOR_CSV_MODE=alerts GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master
 Watch the result:
 
 ```bash
-ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
+ssh root@node088 "tail -f /root/Evil-Twin-Detector/detector.log"
 ```
 
 View CSV evidence:
 
 ```bash
-ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
+ssh root@node088 "tail -20 /root/Evil-Twin-Detector/detector.csv"
 ```
 
 Analyze the CSV evidence:
 
 ```bash
-ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
+GOOD_BSSID=$(ssh root@node088 "awk -F= '/^good_bssid=/{print \$2}' /root/Evil-Twin-Detector/experiment_meta.txt")
+ssh root@node088 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid $GOOD_BSSID"
 ```
 
 When `experiment_meta.txt` is beside `detector.csv`, the analyzer automatically detects whether the run was an attack run or a `RUN_EVIL=0` good-only control.
 
-For report-grade evidence, `BASELINE` should have rows with zero or very few alerts. If baseline alerts are high, rerun after cleanup because the baseline was probably contaminated by a previous AP process.
+For baseline-assisted report evidence, `BASELINE` should have rows with zero or very few alerts. For the main zero-day claim, use `ZERO_DAY=1`; that run should contain only `MONITOR` rows because no stream is trusted before observation.
 
 Save evidence from the detector node back to `nitlab3`:
 
 ```bash
-scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
-scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
-scp root@node079:/root/Evil-Twin-Detector/experiment_meta.txt ~/detector_node079_meta.txt
+scp root@node088:/root/Evil-Twin-Detector/detector.log ~/zero_day_node072_detector.log
+scp root@node088:/root/Evil-Twin-Detector/detector.csv ~/zero_day_node072_detector.csv
+scp root@node088:/root/Evil-Twin-Detector/experiment_meta.txt ~/zero_day_node072_detector_meta.txt
 ```
 
 After saving multiple runs, generate a report table:
@@ -199,9 +200,9 @@ The improved detector groups repeated alerts, so the log should be much quieter 
 
 ```text
 [MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
-[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120 top_candidate=s1/rank=1/score=42/reasons=seq_conflicts=90
 [summary]
-  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646
+  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646 streams=s0:candidate_stream/pkts=1650/base=0/rssi=38.1/rank=2/zscore=12;s1:candidate_stream/pkts=1648/base=0/rssi=37.9/rank=1/zscore=42
 ```
 
 Expected useful evidence:
@@ -219,10 +220,11 @@ CLOCK_FIT_RESIDUAL
 CLOCK_SKEW_SHIFT
 NEW_BEACON_STREAM
 LIKELY_ROGUE_STREAM
+ZERO_DAY_ROGUE_CANDIDATE
 ```
 
-Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, RSSI swings, TSF/RX-time jitter, clock-fit residuals, clock-skew shifts, and IE hash changes add extra confidence.
+Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, transmitter address, beacon capability bits, beacon interval, IE counts, vendor IE counts, RSN/HT flags, RSSI swings, TSF/RX-time jitter, clock-fit residuals, clock-skew shifts, and IE hash changes add extra confidence.
 
 The rolling score is now a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity, instead of simply summing repeated alerts.
 
-The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate.
+The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate. The fields `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons` provide the probabilistic no-baseline ranking.

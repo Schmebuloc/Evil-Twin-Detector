@@ -24,6 +24,7 @@ CRITICAL_EVENTS = {
     "CLOCK_FIT_RESIDUAL",
     "NEW_BEACON_STREAM",
     "LIKELY_ROGUE_STREAM",
+    "ZERO_DAY_ROGUE_CANDIDATE",
 }
 
 
@@ -49,6 +50,12 @@ def split_events(value):
     if not value:
         return []
     return [item for item in value.split("+") if item]
+
+
+def split_reasons(value):
+    if not value:
+        return []
+    return [item for item in value.split("|") if item]
 
 
 def fmt_number(value, digits=2):
@@ -121,6 +128,10 @@ def new_bucket():
         "events": Counter(),
         "stream_roles": Counter(),
         "stream_ids": Counter(),
+        "stream_rows": Counter(),
+        "stream_top_rows": Counter(),
+        "stream_max_scores": defaultdict(float),
+        "stream_reasons": defaultdict(Counter),
     }
 
 
@@ -143,6 +154,15 @@ def add_row(bucket, row, verdict_score):
         bucket["stream_roles"][stream_role] += 1
     if stream_id:
         bucket["stream_ids"]["{}:{}".format(stream_id, stream_role or "unknown")] += 1
+        bucket["stream_rows"][stream_id] += 1
+        rogue_score = parse_float(row.get("stream_rogue_score")) or 0.0
+        bucket["stream_max_scores"][stream_id] = max(
+            bucket["stream_max_scores"][stream_id], rogue_score
+        )
+        if (row.get("stream_rogue_rank") or "") == "1":
+            bucket["stream_top_rows"][stream_id] += 1
+        for reason in split_reasons(row.get("stream_rogue_reasons")):
+            bucket["stream_reasons"][stream_id][reason] += 1
 
     if wall_time is not None and bucket["first_time"] is None:
         bucket["first_time"] = wall_time
@@ -186,6 +206,24 @@ def load_run(label, csv_path, meta_path, args):
     }
     baseline_rate = 100.0 * baseline["alerts"] / baseline["rows"] if baseline["rows"] else 0.0
     monitor_rate = 100.0 * monitor["alerts"] / monitor["rows"] if monitor["rows"] else 0.0
+    top_candidate = "n/a"
+    if monitor["stream_rows"]:
+        ranked_streams = sorted(
+            monitor["stream_rows"],
+            key=lambda stream_id: (
+                monitor["stream_max_scores"].get(stream_id, 0.0),
+                monitor["stream_top_rows"].get(stream_id, 0),
+                monitor["stream_rows"].get(stream_id, 0),
+            ),
+            reverse=True,
+        )
+        stream_id = ranked_streams[0]
+        reasons = fmt_counter(monitor["stream_reasons"].get(stream_id, Counter()), 2)
+        top_candidate = "s{} score={} reasons={}".format(
+            stream_id,
+            fmt_number(monitor["stream_max_scores"].get(stream_id, 0.0), 1),
+            reasons,
+        )
 
     monitor_start = monitor["first_time"]
     first_alert_delay = None
@@ -260,6 +298,7 @@ def load_run(label, csv_path, meta_path, args):
         "monitor_rate": monitor_rate,
         "monitor_critical": monitor_critical,
         "candidate_streams": len(candidate_ids),
+        "top_candidate": top_candidate,
         "max_rolling": monitor["max_rolling"],
         "first_alert_delay": first_alert_delay,
         "first_verdict_delay": first_verdict_delay,
@@ -277,6 +316,7 @@ def markdown_table(results):
         "Baseline alerts",
         "Monitor alerts",
         "Candidate streams",
+        "Top candidate",
         "Max rolling",
         "Detect delay",
         "Top monitor events",
@@ -299,6 +339,7 @@ def markdown_table(results):
                 row["monitor_alerts"], row["monitor_rows"], fmt_percent(row["monitor_alerts"], row["monitor_rows"])
             ),
             str(row["candidate_streams"]),
+            row["top_candidate"],
             str(row["max_rolling"]),
             fmt_number(row["first_verdict_delay"], 3),
             row["top_events"],

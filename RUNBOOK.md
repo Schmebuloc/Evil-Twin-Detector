@@ -4,29 +4,29 @@ This directory is intended to be deployed as `Evil-Twin-Detector` on the NITOS g
 
 ## Node Roles
 
-Default roles:
+Current reservation roles:
 
-- Good AP: `node084`
+- Good AP: `node072`
 - Evil AP: `node086`
-- Detector: `node079`
+- Detector: `node088`
 - Client / traffic node: `node080` optional
 
 Override them if your reservation uses different nodes:
 
 ```bash
-GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
 Three-node run, with no client:
 
 ```bash
-GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 Good-only false-positive control, with no evil AP:
 
 ```bash
-RUN_EVIL=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 Keep `EVIL=node086` in the control command if that node was used in a previous attack run. `RUN_EVIL=0` prevents the Evil AP from starting, but `master.sh` still uses the Evil node name to clean any stale `hostapd`.
@@ -69,13 +69,13 @@ chmod +x *.sh
 ## Run The Full Experiment
 
 ```bash
-GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
 For a three-node reservation:
 
 ```bash
-GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 For the actual zero-day first-contact scenario, start Good and Evil before detector observation and skip trusted baseline labeling:
@@ -84,7 +84,7 @@ For the actual zero-day first-contact scenario, start Good and Evil before detec
 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
-In this mode, `detector.csv` should show candidate streams under the same BSSID. The detector can report that multiple streams exist and score their evidence, but it must not claim one stream is legitimate solely because it appeared first.
+In this mode, `detector.csv` should show candidate streams under the same BSSID. The detector can report that multiple streams exist, rank their no-baseline rogue probability, and print a top candidate. It must not claim one stream is legitimate solely because it appeared first.
 
 Expected analyzer interpretation for a successful zero-day attack run:
 
@@ -92,25 +92,26 @@ Expected analyzer interpretation for a successful zero-day attack run:
 phases: MONITOR:xxxx
 stream_roles: candidate_stream:...
 stream_ids: 0:candidate_stream:..., 1:candidate_stream:...
+zero_day_candidates: s1 score=... top_rows=... reasons=...
 PASS_ZERO_DAY_DETECTION
 ```
 
 For a good-only false-positive control:
 
 ```bash
-RUN_EVIL=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 Optional detector tuning:
 
 ```bash
-BASELINE_SECONDS=30 SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node084 EVIL=node086 USER1=node079 USER2=node080 ./master.sh
+BASELINE_SECONDS=30 SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
 ```
 
 For long runs where the CSV becomes too large, write only alert rows:
 
 ```bash
-DETECTOR_CSV_MODE=alerts GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+DETECTOR_CSV_MODE=alerts ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 ```
 
 At the end you want:
@@ -130,16 +131,16 @@ If a node is accidentally assigned twice, `master.sh` stops before deployment:
 Live log:
 
 ```bash
-ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
+ssh root@node088 "tail -f /root/Evil-Twin-Detector/detector.log"
 ```
 
 CSV evidence:
 
 ```bash
-ssh root@node079 "tail -20 /root/Evil-Twin-Detector/detector.csv"
+ssh root@node088 "tail -20 /root/Evil-Twin-Detector/detector.csv"
 ```
 
-With the default CSV mode, the analyzer should show both phases:
+With the default baseline-assisted CSV mode, the analyzer should show both phases:
 
 ```text
 phases: BASELINE:xxx, MONITOR:yyyy
@@ -147,12 +148,15 @@ BASELINE: rows=xxx alerts=0
 MONITOR: rows=yyyy alerts=many
 ```
 
-If `BASELINE` already has many alerts, the run is contaminated or the thresholds are too sensitive. Most often this means an old Evil AP was still running before the baseline phase. Stop stale APs or rerun with the updated `master.sh` cleanup.
+For the main zero-day run, the analyzer should show only `MONITOR` rows and `zero_day=1`. If `BASELINE` appears in a zero-day run, the wrong mode was used.
+
+If a baseline-assisted run has many `BASELINE` alerts, the run is contaminated or the thresholds are too sensitive. Most often this means an old Evil AP was still running before the baseline phase. Stop stale APs or rerun with the updated `master.sh` cleanup.
 
 Analyze the CSV evidence on the detector node:
 
 ```bash
-ssh root@node079 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid 7c:c3:a1:a8:0b:60"
+GOOD_BSSID=$(ssh root@node088 "awk -F= '/^good_bssid=/{print \$2}' /root/Evil-Twin-Detector/experiment_meta.txt")
+ssh root@node088 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid $GOOD_BSSID"
 ```
 
 The analyzer automatically reads `experiment_meta.txt` beside `detector.csv`. For `RUN_EVIL=0`, it interprets the result as a good-only false-positive control instead of attack evidence.
@@ -160,16 +164,16 @@ The analyzer automatically reads `experiment_meta.txt` beside `detector.csv`. Fo
 Save evidence to the NITOS gateway:
 
 ```bash
-scp root@node079:/root/Evil-Twin-Detector/detector.log ~/detector_node079.log
-scp root@node079:/root/Evil-Twin-Detector/detector.csv ~/detector_node079.csv
-scp root@node079:/root/Evil-Twin-Detector/experiment_meta.txt ~/detector_node079_meta.txt
+scp root@node088:/root/Evil-Twin-Detector/detector.log ~/zero_day_node072_detector.log
+scp root@node088:/root/Evil-Twin-Detector/detector.csv ~/zero_day_node072_detector.csv
+scp root@node088:/root/Evil-Twin-Detector/experiment_meta.txt ~/zero_day_node072_detector_meta.txt
 ```
 
 Analyze saved evidence from the NITOS gateway:
 
 ```bash
 cd ~/Evil-Twin-Detector
-python3 analyze_detector_csv.py ~/detector_node079.csv --target-bssid 7c:c3:a1:a8:0b:60
+python3 analyze_detector_csv.py ~/zero_day_node072_detector.csv --meta ~/zero_day_node072_detector_meta.txt --expect-zero-day
 ```
 
 ## Build Evaluation Table
@@ -200,23 +204,23 @@ Expected target-BSSID evidence:
 ```text
 [*] Live Detector starting
 [*] Target BSSID filter: 7c:c3:a1:a8:0b:60
-[phase] BASELINE started; observing legitimate AP for 20.0s
 [new] 7c:c3:a1:a8:0b:60 baseline_len=91
-[phase] MONITOR started; attack evidence is now counted
-[MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
-[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120
+[HIGH  ] 7c:c3:a1:a8:0b:60 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=120 dseq=-24 dtsf=24880 len=91->91
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:120 top_features=SEQ_REPLAY_OR_REVERSAL:120,ZERO_DAY_ROGUE_CANDIDATE:120 top_candidate=s1/rank=1/score=42/reasons=seq_conflicts=90
 [summary]
-  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646
+  7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646,ZERO_DAY_ROGUE_CANDIDATE:1646 streams=s0:candidate_stream/pkts=1650/base=0/rssi=38.1/rank=2/zscore=12;s1:candidate_stream/pkts=1648/base=0/rssi=37.9/rank=1/zscore=42
 ```
 
-For the report, the strongest result is:
+For the zero-day report, the strongest result is:
 
 - the target BSSID has many packets
-- the target BSSID has many alerts
+- the target BSSID separates into at least two candidate streams
+- `ZERO_DAY_ROGUE_CANDIDATE` appears after the candidate score crosses threshold
+- `zero_day_candidates` shows a top stream with reasons such as sequence conflicts, fingerprint minority, TA mismatch, RSSI spread, or clock residual
 - high `rolling_score`
 - `severity=HIGH`
 - `top_events` or `top_features` includes `SEQ_REPLAY_OR_REVERSAL` or `SEQ_LARGE_JUMP`
-- baseline alerts are low or zero before the evil AP starts
+- the matching `RUN_EVIL=0` zero-day control has zero or very few alerts and no rogue candidate
 
 ## Interpret Events
 
@@ -231,31 +235,32 @@ For the report, the strongest result is:
 - `CLOCK_SKEW_SHIFT`: fitted TSF-vs-receive-time slope moved away from the baseline clock skew.
 - `NEW_BEACON_STREAM`: a second beacon sequence/TSF/RSSI track appeared for the same claimed BSSID.
 - `LIKELY_ROGUE_STREAM`: a monitor-phase stream not seen during baseline has enough packets to be treated as the likely rogue source.
+- `ZERO_DAY_ROGUE_CANDIDATE`: in no-baseline mode, the top-ranked candidate stream crossed the suspicion threshold.
 
 Repeated sequence reversals for the same BSSID are the clearest evil-twin signal in this experiment.
 
 The rolling score is a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity so a single noisy feature is less likely to dominate the final verdict.
 
-For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, and `stream_match_cost`. In baseline-assisted mode, stream roles can be `baseline_like` or `likely_rogue`. In zero-day mode, roles are candidate labels because no stream is trusted ahead of time.
+For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, `stream_match_cost`, `stream_fingerprint`, `stream_sequence_conflicts`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`. In baseline-assisted mode, stream roles can be `baseline_like` or `likely_rogue`. In zero-day mode, roles are candidate labels because no stream is trusted ahead of time.
 
 ## Run Detector Manually
 
 Stop any existing detector:
 
 ```bash
-ssh root@node079 "pkill -f Live_Detector.py || true"
+ssh root@node088 "pkill -f Live_Detector.py || true"
 ```
 
 Start the detector for the experiment target:
 
 ```bash
-ssh root@node079 "cd /root/Evil-Twin-Detector && nohup python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv --csv-mode all > detector.log 2>&1 < /dev/null &"
+ssh root@node088 "cd /root/Evil-Twin-Detector && nohup python3 -u Live_Detector.py --target-bssid 7c:c3:a1:a8:0b:60 --csv detector.csv --csv-mode all --zero-day > detector.log 2>&1 < /dev/null &"
 ```
 
 Watch it:
 
 ```bash
-ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
+ssh root@node088 "tail -f /root/Evil-Twin-Detector/detector.log"
 ```
 
 ## Manual Node Checks
@@ -263,13 +268,13 @@ ssh root@node079 "tail -f /root/Evil-Twin-Detector/detector.log"
 Detector node:
 
 ```bash
-ssh root@node079 "pgrep -af Live_Detector.py; iw dev; tail -20 /root/Evil-Twin-Detector/detector.log"
+ssh root@node088 "pgrep -af Live_Detector.py; iw dev; tail -20 /root/Evil-Twin-Detector/detector.log"
 ```
 
 Good AP:
 
 ```bash
-ssh root@node084 "pgrep -af hostapd; iw dev; cat /sys/class/net/wlan0/address"
+ssh root@node072 "pgrep -af hostapd; iw dev; cat /sys/class/net/wlan0/address"
 ```
 
 Evil AP:
@@ -297,21 +302,21 @@ GIT_SSL_NO_VERIFY=true git clone --depth 1 https://github.com/Schmebuloc/Evil-Tw
 If compilation fails:
 
 ```bash
-ssh root@node079 "uname -r"
-ssh root@node079 "ls /lib/modules/\$(uname -r)/build"
-ssh root@node079 "ls /usr/src/linux-source-5.4.0.tar.bz2"
+ssh root@node088 "uname -r"
+ssh root@node088 "ls /lib/modules/\$(uname -r)/build"
+ssh root@node088 "ls /usr/src/linux-source-5.4.0.tar.bz2"
 ```
 
 If the detector log is empty:
 
 ```bash
-ssh root@node079 "iw dev wlan0 info"
-ssh root@node079 "dmesg | grep WIDS"
-ssh root@node079 "tail -120 /root/Evil-Twin-Detector/detector.log"
+ssh root@node088 "iw dev wlan0 info"
+ssh root@node088 "dmesg | grep WIDS"
+ssh root@node088 "tail -120 /root/Evil-Twin-Detector/detector.log"
 ```
 
 If `ath9k.ko: File exists` appears again:
 
 ```bash
-ssh root@node079 "pkill -f Live_Detector.py || true; killall wpa_supplicant hostapd 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true; modprobe -r ath9k 2>/dev/null || rmmod ath9k 2>/dev/null || true; lsmod | grep ath9k || true"
+ssh root@node088 "pkill -f Live_Detector.py || true; killall wpa_supplicant hostapd 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true; modprobe -r ath9k 2>/dev/null || rmmod ath9k 2>/dev/null || true; lsmod | grep ath9k || true"
 ```
