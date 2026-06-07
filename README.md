@@ -73,7 +73,7 @@ ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 
 In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly.
 
-For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, `ZERO_DAY_ROGUE_CANDIDATE` evidence, a ranked `zero_day_candidates` line, and a `PASS_ZERO_DAY_DETECTION` verdict after repeated evaluation.
+For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, `ZERO_DAY_ROGUE_CANDIDATE` evidence, a ranked `zero_day_candidates` line, per-stream `clock_rms` / `clock_skew` values, and a `PASS_ZERO_DAY_DETECTION` verdict after repeated evaluation.
 
 Run a good-only false-positive control by skipping the Evil AP:
 
@@ -200,7 +200,7 @@ The improved detector groups repeated alerts, so the log should be much quieter 
 
 ```text
 [MEDIUM] 7c:c3:a1:a8:0b:60 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=120 dseq=-24 dtsf=24880 len=91->91
-[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120 top_candidate=s1/rank=1/score=42/reasons=seq_conflicts=90
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL:120 top_features=SEQ_REPLAY_OR_REVERSAL:120 top_candidate=s1/rank=1/score=42/reasons=sequence_conflicts
 [summary]
   7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646 streams=s0:candidate_stream/pkts=1650/base=0/rssi=38.1/rank=2/zscore=12;s1:candidate_stream/pkts=1648/base=0/rssi=37.9/rank=1/zscore=42
 ```
@@ -227,4 +227,4 @@ Repeated sequence jumps/reversals for the same BSSID indicate that two different
 
 The rolling score is now a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity, instead of simply summing repeated alerts.
 
-The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate. The fields `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons` provide the probabilistic no-baseline ranking.
+The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate. The fields `stream_clock_rms_us`, `stream_clock_skew_ppm`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons` provide the probabilistic no-baseline ranking.

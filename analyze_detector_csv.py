@@ -136,6 +136,8 @@ def new_bucket():
         "stream_top_rows": Counter(),
         "stream_max_scores": defaultdict(float),
         "stream_reasons": defaultdict(Counter),
+        "stream_clock_rms_us": defaultdict(list),
+        "stream_clock_skew_ppm": defaultdict(list),
         "rssi": [],
         "clock_rms_us": [],
         "clock_skew_ppm": [],
@@ -176,6 +178,12 @@ def add_row(bucket, row, verdict_score):
             bucket["stream_top_rows"][stream_id] += 1
         for reason in split_reasons(row.get("stream_rogue_reasons")):
             bucket["stream_reasons"][stream_id][reason] += 1
+        bucket["stream_clock_rms_us"][stream_id].append(
+            parse_float(row.get("stream_clock_rms_us"))
+        )
+        bucket["stream_clock_skew_ppm"][stream_id].append(
+            parse_float(row.get("stream_clock_skew_ppm"))
+        )
     bucket["rssi"].append(parse_float(row.get("rssi")))
     bucket["clock_rms_us"].append(parse_float(row.get("clock_rms_us")))
     bucket["clock_skew_ppm"].append(parse_float(row.get("clock_skew_ppm")))
@@ -226,11 +234,13 @@ def format_stream_candidates(bucket, limit=3):
     for stream_id in ranked[:limit]:
         reasons = fmt_counter(bucket["stream_reasons"].get(stream_id, Counter()), 3)
         parts.append(
-            "s{} score={} top_rows={} rows={} reasons={}".format(
+            "s{} score={} top_rows={} rows={} clock_rms={}us clock_skew={}ppm reasons={}".format(
                 stream_id,
                 fmt_number(bucket["stream_max_scores"].get(stream_id, 0.0), 1),
                 bucket["stream_top_rows"].get(stream_id, 0),
                 bucket["stream_rows"].get(stream_id, 0),
+                fmt_number(mean(bucket["stream_clock_rms_us"].get(stream_id, [])), 3),
+                fmt_number(mean(bucket["stream_clock_skew_ppm"].get(stream_id, [])), 3),
                 reasons,
             )
         )
@@ -384,7 +394,29 @@ def analyze(path, args):
                     )
                 )
         elif control_run:
-            if baseline["rows"] == 0:
+            candidate_ids = {
+                key.split(":", 1)[0]
+                for key in monitor["stream_ids"]
+                if ":candidate_stream" in key or ":new_stream" in key
+            }
+            if zero_day_run and (
+                monitor["alerts"] <= args.control_max_alerts
+                and monitor_alert_rate <= args.control_alert_rate
+                and not has_critical_sequence_evidence(monitor)
+                and len(candidate_ids) <= 1
+            ):
+                print(
+                    "- {}: zero-day good-only control stayed clean; monitor alerts={} ({:.1f}%), candidate_streams={}, rogue_candidate=none.".format(
+                        bssid, monitor["alerts"], monitor_alert_rate, len(candidate_ids)
+                    )
+                )
+            elif zero_day_run:
+                print(
+                    "- {}: zero-day control produced suspicious evidence; alerts={} ({:.1f}%), candidate_streams={}. Check stale Evil AP or tune thresholds.".format(
+                        bssid, monitor["alerts"], monitor_alert_rate, len(candidate_ids)
+                    )
+                )
+            elif baseline["rows"] == 0:
                 print(
                     "- {}: control run has no baseline rows; rerun with DETECTOR_CSV_MODE=all.".format(
                         bssid

@@ -92,7 +92,7 @@ Expected analyzer interpretation for a successful zero-day attack run:
 phases: MONITOR:xxxx
 stream_roles: candidate_stream:...
 stream_ids: 0:candidate_stream:..., 1:candidate_stream:...
-zero_day_candidates: s1 score=... top_rows=... reasons=...
+zero_day_candidates: s1 score=... top_rows=... clock_rms=...us clock_skew=...ppm reasons=...
 PASS_ZERO_DAY_DETECTION
 ```
 
@@ -206,7 +206,7 @@ Expected target-BSSID evidence:
 [*] Target BSSID filter: 7c:c3:a1:a8:0b:60
 [new] 7c:c3:a1:a8:0b:60 baseline_len=91
 [HIGH  ] 7c:c3:a1:a8:0b:60 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=120 dseq=-24 dtsf=24880 len=91->91
-[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:120 top_features=SEQ_REPLAY_OR_REVERSAL:120,ZERO_DAY_ROGUE_CANDIDATE:120 top_candidate=s1/rank=1/score=42/reasons=seq_conflicts=90
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:0b:60 monitor_alerts=120 rolling_score=75 top_events=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:120 top_features=SEQ_REPLAY_OR_REVERSAL:120,ZERO_DAY_ROGUE_CANDIDATE:120 top_candidate=s1/rank=1/score=42/reasons=sequence_conflicts
 [summary]
   7c:c3:a1:a8:0b:60 phase=MONITOR packets=3318 alerts=1646 baseline_alerts=0 monitor_alerts=1646 rolling_score=75 severity=HIGH top_events=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:1646 top_features=SEQ_REPLAY_OR_REVERSAL:1646,ZERO_DAY_ROGUE_CANDIDATE:1646 streams=s0:candidate_stream/pkts=1650/base=0/rssi=38.1/rank=2/zscore=12;s1:candidate_stream/pkts=1648/base=0/rssi=37.9/rank=1/zscore=42
 ```
@@ -216,7 +216,7 @@ For the zero-day report, the strongest result is:
 - the target BSSID has many packets
 - the target BSSID separates into at least two candidate streams
 - `ZERO_DAY_ROGUE_CANDIDATE` appears after the candidate score crosses threshold
-- `zero_day_candidates` shows a top stream with reasons such as sequence conflicts, fingerprint minority, TA mismatch, RSSI spread, or clock residual
+- `zero_day_candidates` shows a top stream with reasons such as sequence conflicts, fingerprint minority, TA mismatch, RSSI spread, clock residual, or clock skew outlier
 - high `rolling_score`
 - `severity=HIGH`
 - `top_events` or `top_features` includes `SEQ_REPLAY_OR_REVERSAL` or `SEQ_LARGE_JUMP`
@@ -232,7 +232,8 @@ For the zero-day report, the strongest result is:
 - `RSSI_SWING`: signal strength changed sharply between consecutive beacons from the same BSSID.
 - `TSF_RX_JITTER` / `TSF_JITTER_VARIANCE`: TSF progression does not match detector receive-time progression.
 - `CLOCK_FIT_RESIDUAL`: linear TSF-vs-receive-time fit has high residual error.
-- `CLOCK_SKEW_SHIFT`: fitted TSF-vs-receive-time slope moved away from the baseline clock skew.
+- `CLOCK_SKEW_SHIFT`: fitted TSF-vs-receive-time slope moved away from the baseline clock skew in baseline-assisted mode.
+- `clock_skew_outlier`: in zero-day mode, one candidate stream's fitted TSF-vs-receive-time slope differs from the other candidate streams.
 - `NEW_BEACON_STREAM`: a second beacon sequence/TSF/RSSI track appeared for the same claimed BSSID.
 - `LIKELY_ROGUE_STREAM`: a monitor-phase stream not seen during baseline has enough packets to be treated as the likely rogue source.
 - `ZERO_DAY_ROGUE_CANDIDATE`: in no-baseline mode, the top-ranked candidate stream crossed the suspicion threshold.
@@ -241,7 +242,25 @@ Repeated sequence reversals for the same BSSID are the clearest evil-twin signal
 
 The rolling score is a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity so a single noisy feature is less likely to dominate the final verdict.
 
-For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, `stream_match_cost`, `stream_fingerprint`, `stream_sequence_conflicts`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`. In baseline-assisted mode, stream roles can be `baseline_like` or `likely_rogue`. In zero-day mode, roles are candidate labels because no stream is trusted ahead of time.
+For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_role`, `stream_packets`, `stream_baseline_packets`, `stream_rssi_avg`, `stream_match_cost`, `stream_fingerprint`, `stream_sequence_conflicts`, `stream_clock_rms_us`, `stream_clock_skew_ppm`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`. In baseline-assisted mode, stream roles can be `baseline_like` or `likely_rogue`. In zero-day mode, roles are candidate labels because no stream is trusted ahead of time.
+
+## Next Zero-Day Clock Test
+
+After pulling this version, run one attack and one control:
+
+```bash
+ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+```
+
+For each run, analyze:
+
+```bash
+GOOD_BSSID=$(ssh root@node088 "awk -F= '/^good_bssid=/{print \$2}' /root/Evil-Twin-Detector/experiment_meta.txt")
+ssh root@node088 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid $GOOD_BSSID"
+```
+
+In the attack run, check whether `zero_day_candidates` includes `clock_rms`, `clock_skew`, or `clock_skew_outlier` evidence. In the control run, check that there is no `ZERO_DAY_ROGUE_CANDIDATE`.
 
 ## Run Detector Manually
 

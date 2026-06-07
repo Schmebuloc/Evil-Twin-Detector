@@ -108,8 +108,8 @@ For the zero-day setting, this wording must change: no stream is allowed to be t
    - Confirm analyzer output includes `zero_day_candidates` and, when evidence is strong enough, `ZERO_DAY_ROGUE_CANDIDATE`.
 
 2. Validate no-baseline candidate ranking.
-   - The detector now exports per-stream `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`.
-   - The ranking uses sequence conflicts, beacon fingerprint fields, transmitter address, RSSI profile, and clock behavior.
+   - The detector now exports per-stream `stream_clock_rms_us`, `stream_clock_skew_ppm`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`.
+   - The ranking uses sequence conflicts, beacon fingerprint fields, transmitter address, RSSI profile, and no-baseline clock behavior.
    - Avoid claiming a single definite Evil AP unless repeated runs make the same candidate pattern appear.
 
 3. Repeat zero-day attack/control runs.
@@ -122,10 +122,12 @@ For the zero-day setting, this wording must change: no stream is allowed to be t
    - `--stream-seq-window`
    - `--stream-candidate-score`
    - `--stream-fingerprint-weight`
+   - `--stream-clock-skew-delta-ppm`
 
-5. Strengthen clock-skew reporting.
-   - Decide whether clock skew is a main detection feature or supporting evidence.
-   - Compare baseline and monitor `clock_skew_ppm` across repeated runs.
+5. Validate clock-skew reporting.
+   - Check whether `clock_skew_outlier` appears in attack runs.
+   - Confirm it does not appear in good-only zero-day controls.
+   - Treat clock skew as supporting evidence unless repeated runs show stable separation.
 
 6. Build final evaluation set.
    - At least 3 zero-day attack repetitions.

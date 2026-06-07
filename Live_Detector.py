@@ -176,6 +176,16 @@ def stdev(values):
     return math.sqrt(variance)
 
 
+def median(values):
+    values = sorted(value for value in values if value is not None)
+    if not values:
+        return None
+    middle = len(values) // 2
+    if len(values) % 2:
+        return values[middle]
+    return (values[middle - 1] + values[middle]) / 2.0
+
+
 def clock_fit_metrics(samples):
     if len(samples) < 3:
         return {"rms_us": 0.0, "slope": None, "skew_ppm": None}
@@ -287,6 +297,13 @@ def zero_day_stream_rankings(state, args):
 
     dominant_fingerprint, _fp_count = dominant_counter_value(fingerprint_counts)
     dominant_ta, _ta_count = dominant_counter_value(ta_counts)
+    clock_skew_center = median(
+        [
+            stream.get("clock_skew_ppm")
+            for stream in streams
+            if len(stream.get("clock_samples", [])) >= args.min_clock_samples
+        ]
+    )
     rankings = []
     for stream in streams:
         score = 0
@@ -295,7 +312,7 @@ def zero_day_stream_rankings(state, args):
         conflict_rate = 100.0 * stream["sequence_conflicts"] / monitor_packets
         if stream["sequence_conflicts"]:
             score += min(40, 12 + int(round(conflict_rate)))
-            reasons.append("seq_conflicts={}".format(stream["sequence_conflicts"]))
+            reasons.append("sequence_conflicts")
 
         fingerprint = stream_dominant_fingerprint(stream)
         if dominant_fingerprint and fingerprint and fingerprint != dominant_fingerprint:
@@ -303,7 +320,7 @@ def zero_day_stream_rankings(state, args):
             reasons.append("fingerprint_minority")
         if stream["fingerprint_changes"]:
             score += min(20, 5 + stream["fingerprint_changes"])
-            reasons.append("fingerprint_changes={}".format(stream["fingerprint_changes"]))
+            reasons.append("fingerprint_changes")
 
         ta = stream_ta(stream)
         if ta and ta != state.get("bssid"):
@@ -316,17 +333,27 @@ def zero_day_stream_rankings(state, args):
         share = stream_packet_share(stream, state)
         if share < args.stream_min_share:
             score += 10
-            reasons.append("minority_share={:.1f}%".format(share * 100.0))
+            reasons.append("minority_share")
 
         rssi_sigma = stream_rssi_stdev(stream)
         if rssi_sigma >= args.stream_rssi_stdev_db:
             score += 10
-            reasons.append("rssi_sigma={:.1f}".format(rssi_sigma))
+            reasons.append("rssi_variance")
 
         clock_rms = stream.get("clock_rms_us") or 0.0
         if clock_rms >= args.stream_clock_rms_us:
             score += 10
-            reasons.append("clock_rms={:.1f}us".format(clock_rms))
+            reasons.append("clock_residual")
+
+        clock_skew = stream.get("clock_skew_ppm")
+        if (
+            clock_skew_center is not None
+            and clock_skew is not None
+            and abs(clock_skew - clock_skew_center)
+            >= args.stream_clock_skew_delta_ppm
+        ):
+            score += 15
+            reasons.append("clock_skew_outlier")
 
         rankings.append(
             {
@@ -335,6 +362,8 @@ def zero_day_stream_rankings(state, args):
                 "reasons": reasons or ["insufficient_distinguishing_evidence"],
                 "fingerprint": fingerprint_text(fingerprint),
                 "packets": stream["packets"],
+                "clock_rms_us": clock_rms,
+                "clock_skew_ppm": clock_skew,
             }
         )
 
@@ -393,10 +422,17 @@ def format_zero_day_top_candidate(state, args):
     if not rankings:
         return "none"
     top = rankings[0]
-    return "s{id}/rank={rank}/score={score}/reasons={reasons}".format(
+    clock_skew = (
+        "n/a"
+        if top.get("clock_skew_ppm") is None
+        else "{:.2f}".format(top["clock_skew_ppm"])
+    )
+    return "s{id}/rank={rank}/score={score}/clock_rms={rms:.2f}us/clock_skew={skew}ppm/reasons={reasons}".format(
         id=top["id"],
         rank=top["rank"],
         score=top["score"],
+        rms=top.get("clock_rms_us") or 0.0,
+        skew=clock_skew,
         reasons="|".join(top["reasons"][:3]),
     )
 
@@ -575,6 +611,8 @@ def open_csv(path):
             "stream_match_cost",
             "stream_fingerprint",
             "stream_sequence_conflicts",
+            "stream_clock_rms_us",
+            "stream_clock_skew_ppm",
             "stream_rogue_rank",
             "stream_rogue_score",
             "stream_rogue_reasons",
@@ -880,6 +918,14 @@ def write_csv_row(
             "stream_match_cost": metrics.get("stream_match_cost", ""),
             "stream_fingerprint": fingerprint_text(fingerprint),
             "stream_sequence_conflicts": stream["sequence_conflicts"] if stream else "",
+            "stream_clock_rms_us": (
+                "{:.3f}".format(stream["clock_rms_us"]) if stream else ""
+            ),
+            "stream_clock_skew_ppm": (
+                "{:.3f}".format(stream["clock_skew_ppm"])
+                if stream and stream.get("clock_skew_ppm") is not None
+                else ""
+            ),
             "stream_rogue_rank": rank_info["rank"] if rank_info else "",
             "stream_rogue_score": rank_info["score"] if rank_info else "",
             "stream_rogue_reasons": "|".join(rank_info["reasons"]) if rank_info else "",
@@ -1328,6 +1374,12 @@ def build_parser():
         type=float,
         default=50000.0,
         help="Per-stream clock-fit RMS threshold used in zero-day ranking.",
+    )
+    parser.add_argument(
+        "--stream-clock-skew-delta-ppm",
+        type=float,
+        default=25.0,
+        help="No-baseline stream clock-skew outlier threshold in ppm.",
     )
     parser.add_argument(
         "--verdict-alerts",

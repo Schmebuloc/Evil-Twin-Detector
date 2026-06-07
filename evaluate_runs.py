@@ -76,6 +76,11 @@ def fmt_counter(counter, limit=3):
     return ", ".join("{}:{}".format(name, count) for name, count in counter.most_common(limit))
 
 
+def mean(values):
+    values = [value for value in values if value is not None]
+    return sum(values) / len(values) if values else None
+
+
 def load_metadata(path):
     if not path or not os.path.exists(path):
         return {}
@@ -132,6 +137,8 @@ def new_bucket():
         "stream_top_rows": Counter(),
         "stream_max_scores": defaultdict(float),
         "stream_reasons": defaultdict(Counter),
+        "stream_clock_rms_us": defaultdict(list),
+        "stream_clock_skew_ppm": defaultdict(list),
     }
 
 
@@ -163,6 +170,12 @@ def add_row(bucket, row, verdict_score):
             bucket["stream_top_rows"][stream_id] += 1
         for reason in split_reasons(row.get("stream_rogue_reasons")):
             bucket["stream_reasons"][stream_id][reason] += 1
+        bucket["stream_clock_rms_us"][stream_id].append(
+            parse_float(row.get("stream_clock_rms_us"))
+        )
+        bucket["stream_clock_skew_ppm"][stream_id].append(
+            parse_float(row.get("stream_clock_skew_ppm"))
+        )
 
     if wall_time is not None and bucket["first_time"] is None:
         bucket["first_time"] = wall_time
@@ -219,9 +232,11 @@ def load_run(label, csv_path, meta_path, args):
         )
         stream_id = ranked_streams[0]
         reasons = fmt_counter(monitor["stream_reasons"].get(stream_id, Counter()), 2)
-        top_candidate = "s{} score={} reasons={}".format(
+        top_candidate = "s{} score={} clock_rms={}us clock_skew={}ppm reasons={}".format(
             stream_id,
             fmt_number(monitor["stream_max_scores"].get(stream_id, 0.0), 1),
+            fmt_number(mean(monitor["stream_clock_rms_us"].get(stream_id, [])), 3),
+            fmt_number(mean(monitor["stream_clock_skew_ppm"].get(stream_id, [])), 3),
             reasons,
         )
 
