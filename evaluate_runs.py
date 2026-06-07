@@ -73,6 +73,12 @@ def fmt_percent(numerator, denominator):
     return "{:.1f}%".format(100.0 * numerator / denominator)
 
 
+def fmt_rate(numerator, denominator):
+    if not denominator:
+        return "n/a"
+    return fmt_percent(numerator, denominator)
+
+
 def fmt_counter(counter, limit=3):
     if not counter:
         return "none"
@@ -82,6 +88,16 @@ def fmt_counter(counter, limit=3):
 def mean(values):
     values = [value for value in values if value is not None]
     return sum(values) / len(values) if values else None
+
+
+def median(values):
+    values = sorted(value for value in values if value is not None)
+    if not values:
+        return None
+    middle = len(values) // 2
+    if len(values) % 2:
+        return values[middle]
+    return (values[middle - 1] + values[middle]) / 2.0
 
 
 def load_metadata(path):
@@ -143,6 +159,10 @@ def new_bucket():
         "stream_clock_rms_us": defaultdict(list),
         "stream_clock_skew_ppm": defaultdict(list),
         "frame_types": Counter(),
+        "challenge_max_responses": 0,
+        "challenge_final_top_stream": "",
+        "challenge_final_top_stream_count": 0,
+        "challenge_final_top_stream_share": None,
     }
 
 
@@ -156,6 +176,16 @@ def add_row(bucket, row, verdict_score):
     bucket["rows"] += 1
     bucket["alerts"] += 1 if alert else 0
     bucket["frame_types"][row.get("frame_type") or "beacon"] += 1
+    response_count = parse_int(row.get("challenge_response_count")) or 0
+    if response_count >= bucket["challenge_max_responses"]:
+        bucket["challenge_max_responses"] = response_count
+        bucket["challenge_final_top_stream"] = row.get("challenge_top_stream") or ""
+        bucket["challenge_final_top_stream_count"] = (
+            parse_int(row.get("challenge_top_stream_count")) or 0
+        )
+        bucket["challenge_final_top_stream_share"] = parse_float(
+            row.get("challenge_top_stream_share")
+        )
     bucket["score_sum"] += score
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
@@ -233,6 +263,7 @@ def load_run(label, csv_path, meta_path, args):
     baseline_rate = 100.0 * baseline["alerts"] / baseline["rows"] if baseline["rows"] else 0.0
     monitor_rate = 100.0 * monitor["alerts"] / monitor["rows"] if monitor["rows"] else 0.0
     top_candidate = "n/a"
+    top_candidate_stream = ""
     if monitor["stream_rows"]:
         ranked_streams = sorted(
             monitor["stream_rows"],
@@ -244,6 +275,7 @@ def load_run(label, csv_path, meta_path, args):
             reverse=True,
         )
         stream_id = ranked_streams[0]
+        top_candidate_stream = stream_id
         reasons = fmt_counter(monitor["stream_reasons"].get(stream_id, Counter()), 2)
         top_candidate = "s{} score={} clock_rms={}us clock_skew={}ppm reasons={}".format(
             stream_id,
@@ -312,6 +344,27 @@ def load_run(label, csv_path, meta_path, args):
     else:
         target_bssid = "unknown"
 
+    active_match_events = monitor_events.get("ACTIVE_RESPONSE_MATCH_STREAM", 0)
+    active_match_stream = monitor["challenge_final_top_stream"]
+    active_match_count = monitor["challenge_final_top_stream_count"]
+    active_response_count = monitor["challenge_max_responses"]
+    active_match_share = monitor["challenge_final_top_stream_share"]
+    active_supports_candidate = bool(
+        active_match_events
+        and top_candidate_stream
+        and active_match_stream == top_candidate_stream
+    )
+    if active_response_count:
+        active_support = "matched=s{} {}/{} ({}) support_events={}".format(
+            active_match_stream or "?",
+            active_match_count,
+            active_response_count,
+            fmt_percent(active_match_count, active_response_count),
+            active_match_events,
+        )
+    else:
+        active_support = "none"
+
     return {
         "label": label,
         "csv": csv_path,
@@ -329,8 +382,20 @@ def load_run(label, csv_path, meta_path, args):
         "monitor_alerts": monitor["alerts"],
         "monitor_rate": monitor_rate,
         "monitor_critical": monitor_critical,
+        "zero_day": zero_day,
+        "active_challenge": active_challenge,
+        "run_class": run_type,
         "candidate_streams": len(candidate_ids),
+        "top_candidate_stream": top_candidate_stream,
         "top_candidate": top_candidate,
+        "probe_responses": monitor["frame_types"].get("probe_resp", 0),
+        "active_response_count": active_response_count,
+        "active_match_stream": active_match_stream,
+        "active_match_count": active_match_count,
+        "active_match_share": active_match_share,
+        "active_match_events": active_match_events,
+        "active_supports_candidate": active_supports_candidate,
+        "active_support": active_support,
         "max_rolling": monitor["max_rolling"],
         "first_alert_delay": first_alert_delay,
         "first_verdict_delay": first_verdict_delay,
@@ -349,6 +414,7 @@ def markdown_table(results):
         "Monitor alerts",
         "Candidate streams",
         "Top candidate",
+        "Active response",
         "Max rolling",
         "Detect delay",
         "Top monitor events",
@@ -372,6 +438,7 @@ def markdown_table(results):
             ),
             str(row["candidate_streams"]),
             row["top_candidate"],
+            row["active_support"],
             str(row["max_rolling"]),
             fmt_number(row["first_verdict_delay"], 3),
             row["top_events"],
@@ -381,9 +448,128 @@ def markdown_table(results):
     return "\n".join(lines)
 
 
+def aggregate_rows(results):
+    scopes = [
+        ("All runs", lambda row: True),
+        ("Zero-day", lambda row: row["zero_day"]),
+        (
+            "Active zero-day",
+            lambda row: row["zero_day"] and row["active_challenge"],
+        ),
+    ]
+    rows = []
+    for label, include in scopes:
+        scoped = [row for row in results if include(row)]
+        if not scoped:
+            continue
+        attacks = [row for row in scoped if row["run_class"] == "attack"]
+        controls = [row for row in scoped if row["run_class"] == "control"]
+        detected = [
+            row
+            for row in attacks
+            if row["verdict"] in {"PASS_ATTACK", "PASS_ZERO_DAY_DETECTION"}
+        ]
+        clean_controls = [
+            row
+            for row in controls
+            if row["verdict"] in {"PASS_CONTROL", "PASS_ZERO_DAY_CONTROL"}
+        ]
+        active_attacks = [row for row in attacks if row["active_challenge"]]
+        active_controls = [row for row in controls if row["active_challenge"]]
+        attack_active_support = [
+            row for row in active_attacks if row["active_supports_candidate"]
+        ]
+        control_active_events = [
+            row for row in active_controls if row["active_match_events"] > 0
+        ]
+        rows.append(
+            {
+                "scope": label,
+                "attacks": len(attacks),
+                "detected": len(detected),
+                "detection_rate": fmt_rate(len(detected), len(attacks)),
+                "controls": len(controls),
+                "clean_controls": len(clean_controls),
+                "false_positive_rate": fmt_rate(
+                    len(controls) - len(clean_controls), len(controls)
+                ),
+                "median_delay": median(
+                    row["first_verdict_delay"] for row in detected
+                ),
+                "mean_attack_alert_rate": mean(
+                    row["monitor_rate"] for row in attacks
+                ),
+                "mean_control_alert_rate": mean(
+                    row["monitor_rate"] for row in controls
+                ),
+                "mean_attack_rolling": mean(
+                    row["max_rolling"] for row in attacks
+                ),
+                "active_attack_support": fmt_rate(
+                    len(attack_active_support), len(active_attacks)
+                ),
+                "active_control_events": len(control_active_events),
+            }
+        )
+    return rows
+
+
+def aggregate_markdown(results):
+    headers = [
+        "Scope",
+        "Attacks detected",
+        "Detection rate",
+        "Clean controls",
+        "False-positive rate",
+        "Median detect delay",
+        "Mean attack alert rate",
+        "Mean control alert rate",
+        "Mean attack max rolling",
+        "Active attacks supported",
+        "Active controls with events",
+    ]
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
+    for row in aggregate_rows(results):
+        values = [
+            row["scope"],
+            "{}/{}".format(row["detected"], row["attacks"]),
+            row["detection_rate"],
+            "{}/{}".format(row["clean_controls"], row["controls"]),
+            row["false_positive_rate"],
+            fmt_number(row["median_delay"], 3),
+            (
+                "{}%".format(fmt_number(row["mean_attack_alert_rate"], 1))
+                if row["mean_attack_alert_rate"] is not None
+                else "n/a"
+            ),
+            (
+                "{}%".format(fmt_number(row["mean_control_alert_rate"], 1))
+                if row["mean_control_alert_rate"] is not None
+                else "n/a"
+            ),
+            fmt_number(row["mean_attack_rolling"], 1),
+            row["active_attack_support"],
+            str(row["active_control_events"]),
+        ]
+        lines.append("| " + " | ".join(values) + " |")
+    return "\n".join(lines)
+
+
+def markdown_report(results):
+    return "{}\n\n## Aggregate Metrics\n\n{}".format(
+        markdown_table(results), aggregate_markdown(results)
+    )
+
+
 def print_results(results):
     print("Experiment evaluation summary")
     print(markdown_table(results))
+    print("")
+    print("Aggregate metrics")
+    print(aggregate_markdown(results))
     print("")
     for row in results:
         print(
@@ -463,7 +649,7 @@ def main():
     print_results(results)
     if args.markdown:
         with open(args.markdown, "w", encoding="utf-8") as handle:
-            handle.write(markdown_table(results))
+            handle.write(markdown_report(results))
             handle.write("\n")
         print("\nWrote {}".format(args.markdown))
 
