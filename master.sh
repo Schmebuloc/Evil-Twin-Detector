@@ -15,6 +15,11 @@ ALERT_COOLDOWN="${ALERT_COOLDOWN:-3}"
 BASELINE_SECONDS="${BASELINE_SECONDS:-20}"
 RUN_EVIL="${RUN_EVIL:-1}"
 ZERO_DAY="${ZERO_DAY:-0}"
+ACTIVE_CHALLENGE="${ACTIVE_CHALLENGE:-0}"
+CHALLENGE_SSID="${CHALLENGE_SSID:-Iliadis}"
+CHALLENGE_ROUNDS="${CHALLENGE_ROUNDS:-20}"
+CHALLENGE_INTERVAL="${CHALLENGE_INTERVAL:-1}"
+CHALLENGE_LOG="${CHALLENGE_LOG:-active_challenge.log}"
 EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,9 +50,31 @@ case "$ZERO_DAY" in
         ;;
 esac
 
+case "$ACTIVE_CHALLENGE" in
+    1|true|TRUE|yes|YES)
+        ACTIVE_CHALLENGE_ENABLED=1
+        if [ "$EXPERIMENT_LABEL" = "hostapd_evil_twin" ] || [ "$EXPERIMENT_LABEL" = "zero_day_first_contact" ]; then
+            EXPERIMENT_LABEL="${EXPERIMENT_LABEL}_active_probe"
+        fi
+        ;;
+    *)
+        ACTIVE_CHALLENGE_ENABLED=0
+        ;;
+esac
+
 if [ -z "$GOOD" ] || [ -z "$USER1" ] || { [ "$EVIL_ENABLED" -eq 1 ] && [ -z "$EVIL" ]; }; then
     echo "[-] Missing required node role. Need GOOD, USER1, and EVIL unless RUN_EVIL=0."
     exit 1
+fi
+
+if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ] && [ -z "$USER2" ]; then
+    echo "[-] ACTIVE_CHALLENGE=1 needs USER2 set as the challenger node."
+    exit 1
+fi
+
+DETECTOR_EXTRA_ARGS=""
+if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+    DETECTOR_EXTRA_ARGS="--include-probe-responses"
 fi
 
 NODE_LIST=("$GOOD")
@@ -82,7 +109,7 @@ for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
     done
 done
 
-echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED"
+echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED ACTIVE_CHALLENGE=$ACTIVE_CHALLENGE_ENABLED"
 echo "[*] Cleanup nodes: ${CLEANUP_NODE_LIST[*]}"
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
@@ -159,6 +186,11 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'cleanup_nodes=%s\n' "${CLEANUP_NODE_LIST[*]}"
     printf 'run_evil=%s\n' "$EVIL_ENABLED"
     printf 'zero_day=%s\n' "$ZERO_DAY_ENABLED"
+    printf 'active_challenge=%s\n' "$ACTIVE_CHALLENGE_ENABLED"
+    printf 'challenge_ssid=%s\n' "$CHALLENGE_SSID"
+    printf 'challenge_node=%s\n' "${USER2:-none}"
+    printf 'challenge_rounds=%s\n' "$CHALLENGE_ROUNDS"
+    printf 'challenge_interval=%s\n' "$CHALLENGE_INTERVAL"
     printf 'good_bssid=%s\n' "$GOOD_BSSID"
     printf 'baseline_seconds=%s\n' "$BASELINE_SECONDS"
     printf 'detector_csv=%s\n' "$DETECTOR_CSV"
@@ -182,13 +214,17 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
     fi
 
     echo "[*] ZERO_DAY=1: starting live detector after APs are already present..."
-    timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --zero-day --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds 0 > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
+    timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --zero-day $DETECTOR_EXTRA_ARGS --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds 0 > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
     sleep 2
     ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
 
     if [ -n "$USER2" ]; then
         echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
         ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+        if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+            echo "[*] ACTIVE_CHALLENGE=1: running probe challenge from $USER2..."
+            ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
+        fi
     else
         echo "[*] No traffic generator node set; skipping client setup."
     fi
@@ -199,12 +235,15 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
     echo "[+] Detector log: ssh root@$USER1 'tail -f $REMOTE_DIR/$DETECTOR_LOG'"
     echo "[+] Detector CSV: ssh root@$USER1 'tail -20 $REMOTE_DIR/$DETECTOR_CSV'"
     echo "[+] Experiment meta: ssh root@$USER1 'cat $REMOTE_DIR/$DETECTOR_META'"
+    if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+        echo "[+] Challenge log: ssh root@$USER2 'tail -40 $REMOTE_DIR/$CHALLENGE_LOG'"
+    fi
     echo "================================================="
     exit 0
 fi
 
 echo "[*] Starting live detector on $USER1..."
-timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds '$BASELINE_SECONDS' > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
+timeout 5 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && rm -f '$DETECTOR_LOG' '$DETECTOR_CSV' && nohup setsid python3 -u Live_Detector.py $DETECTOR_EXTRA_ARGS --target-bssid '$GOOD_BSSID' --csv '$DETECTOR_CSV' --csv-mode '$DETECTOR_CSV_MODE' --summary-interval '$SUMMARY_INTERVAL' --alert-cooldown '$ALERT_COOLDOWN' --baseline-seconds '$BASELINE_SECONDS' > '$DETECTOR_LOG' 2>&1 < /dev/null &" || true
 sleep 2
 ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
 
@@ -223,6 +262,10 @@ fi
 if [ -n "$USER2" ]; then
     echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
     ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+    if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+        echo "[*] ACTIVE_CHALLENGE=1: running probe challenge from $USER2..."
+        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
+    fi
 else
     echo "[*] No traffic generator node set; skipping client setup."
 fi
@@ -233,4 +276,7 @@ echo "[+] DEPLOYMENT SUCCESSFUL. THE LAB IS LIVE."
 echo "[+] Detector log: ssh root@$USER1 'tail -f $REMOTE_DIR/$DETECTOR_LOG'"
 echo "[+] Detector CSV: ssh root@$USER1 'tail -20 $REMOTE_DIR/$DETECTOR_CSV'"
 echo "[+] Experiment meta: ssh root@$USER1 'cat $REMOTE_DIR/$DETECTOR_META'"
+if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+    echo "[+] Challenge log: ssh root@$USER2 'tail -40 $REMOTE_DIR/$CHALLENGE_LOG'"
+fi
 echo "================================================="

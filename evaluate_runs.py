@@ -139,6 +139,7 @@ def new_bucket():
         "stream_reasons": defaultdict(Counter),
         "stream_clock_rms_us": defaultdict(list),
         "stream_clock_skew_ppm": defaultdict(list),
+        "frame_types": Counter(),
     }
 
 
@@ -151,6 +152,7 @@ def add_row(bucket, row, verdict_score):
 
     bucket["rows"] += 1
     bucket["alerts"] += 1 if alert else 0
+    bucket["frame_types"][row.get("frame_type") or "beacon"] += 1
     bucket["score_sum"] += score
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
@@ -212,6 +214,7 @@ def load_run(label, csv_path, meta_path, args):
     monitor_critical = sum(count for event, count in monitor_events.items() if event in CRITICAL_EVENTS)
     baseline_critical = sum(count for event, count in baseline_events.items() if event in CRITICAL_EVENTS)
     zero_day = metadata.get("zero_day") == "1"
+    active_challenge = metadata.get("active_challenge") == "1"
     candidate_ids = {
         key.split(":", 1)[0]
         for key in monitor["stream_ids"]
@@ -299,7 +302,7 @@ def load_run(label, csv_path, meta_path, args):
         "label": label,
         "csv": csv_path,
         "meta": metadata.get("_path", ""),
-        "type": "zero_day_" + run_type if zero_day else run_type,
+        "type": ("active_" if active_challenge else "") + ("zero_day_" + run_type if zero_day else run_type),
         "good_node": metadata.get("good_node", "unknown"),
         "evil_node": metadata.get("evil_node", "unknown"),
         "detector_node": metadata.get("detector_node", "unknown"),

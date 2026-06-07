@@ -86,6 +86,14 @@ ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 
 In this mode, `detector.csv` should show candidate streams under the same BSSID. The detector can report that multiple streams exist, rank their no-baseline rogue probability, and print a top candidate. It must not claim one stream is legitimate solely because it appeared first.
 
+Optional active challenge, using node080 as the challenger:
+
+```bash
+ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+```
+
+This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Use this as an optional attribution-strengthening experiment.
+
 Expected analyzer interpretation for a successful zero-day attack run:
 
 ```text
@@ -93,6 +101,7 @@ phases: MONITOR:xxxx
 stream_roles: candidate_stream:...
 stream_ids: 0:candidate_stream:..., 1:candidate_stream:...
 zero_day_candidates: s1 score=... top_rows=... clock_rms=...us clock_skew=...ppm reasons=...
+frame_types: beacon:..., probe_resp:...
 PASS_ZERO_DAY_DETECTION
 ```
 
@@ -261,6 +270,29 @@ ssh root@node088 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py
 ```
 
 In the attack run, check whether `zero_day_candidates` includes `clock_rms`, `clock_skew`, or `clock_skew_outlier` evidence. In the control run, check that there is no `ZERO_DAY_ROGUE_CANDIDATE`.
+
+## Optional Active Probe Challenge Test
+
+Run:
+
+```bash
+ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+```
+
+Then analyze:
+
+```bash
+GOOD_BSSID=$(ssh root@node088 "awk -F= '/^good_bssid=/{print \$2}' /root/Evil-Twin-Detector/experiment_meta.txt")
+ssh root@node088 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid $GOOD_BSSID"
+```
+
+Expected extra evidence:
+
+- `frame_types` includes `probe_resp`
+- `zero_day_candidates` still ranks a candidate stream
+- active challenge control, `RUN_EVIL=0 ACTIVE_CHALLENGE=1 ZERO_DAY=1 ...`, should not produce `ZERO_DAY_ROGUE_CANDIDATE`
+
+If `frame_types` shows only `beacon`, node080 did not generate usable probe responses or the detector did not hear them.
 
 ## Run Detector Manually
 

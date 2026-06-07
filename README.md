@@ -20,6 +20,7 @@ Override these with environment variables when running `master.sh`.
 ## Files
 
 - `master.sh`: deploys the project to all nodes and starts the experiment.
+- `active_probe_challenge.sh`: optional active validation helper that sends ordinary SSID scan probes from the client node.
 - `setup_good_ap.sh`: starts the legitimate AP.
 - `setup_evil_ap.sh`: starts the evil AP with optional spoofed BSSID argument.
 - `setup_users.sh`: compiles/loads the modified ath9k driver and configures monitor or station mode.
@@ -74,6 +75,14 @@ ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
 In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly.
 
 For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, `ZERO_DAY_ROGUE_CANDIDATE` evidence, a ranked `zero_day_candidates` line, per-stream `clock_rms` / `clock_skew` values, and a `PASS_ZERO_DAY_DETECTION` verdict after repeated evaluation.
+
+Optional active validation extension:
+
+```bash
+ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+```
+
+This keeps node088 passive, but uses node080 to send ordinary active scan probes for the experiment SSID. The detector includes `PROBE_RESP` telemetry only in this mode. Use it as extra attribution evidence and future-work initiative, not as a replacement for the passive zero-day result.
 
 Run a good-only false-positive control by skipping the Evil AP:
 

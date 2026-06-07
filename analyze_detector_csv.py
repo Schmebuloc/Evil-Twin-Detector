@@ -138,6 +138,7 @@ def new_bucket():
         "stream_reasons": defaultdict(Counter),
         "stream_clock_rms_us": defaultdict(list),
         "stream_clock_skew_ppm": defaultdict(list),
+        "frame_types": Counter(),
         "rssi": [],
         "clock_rms_us": [],
         "clock_skew_ppm": [],
@@ -159,6 +160,7 @@ def add_row(bucket, row, verdict_score):
     alert = bool(events) or score > 0
 
     bucket["rows"] += 1
+    bucket["frame_types"][row.get("frame_type") or "beacon"] += 1
     bucket["score_sum"] += score
     bucket["max_score"] = max(bucket["max_score"], score)
     bucket["max_rolling"] = max(bucket["max_rolling"], rolling)
@@ -271,9 +273,10 @@ def analyze(path, args):
     if metadata:
         print("meta: {}".format(metadata.get("_path")))
         print(
-            "run_evil={} zero_day={} good_node={} evil_node={} detector_node={}".format(
+            "run_evil={} zero_day={} active_challenge={} good_node={} evil_node={} detector_node={}".format(
                 metadata.get("run_evil", "unknown"),
                 metadata.get("zero_day", "unknown"),
+                metadata.get("active_challenge", "unknown"),
                 metadata.get("good_node", "unknown"),
                 metadata.get("evil_node", "unknown"),
                 metadata.get("detector_node", "unknown"),
@@ -316,6 +319,7 @@ def analyze(path, args):
                 )
             )
             print("    top_events: {}".format(fmt_counter(bucket["events"])))
+            print("    frame_types: {}".format(fmt_counter(bucket["frame_types"])))
             if bucket["stream_roles"]:
                 print(
                     "    stream_roles: {} stream_ids: {}".format(

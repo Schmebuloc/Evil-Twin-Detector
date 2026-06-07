@@ -98,6 +98,7 @@ For the zero-day setting, this wording must change: no stream is allowed to be t
 - Clock-skew features are logged and available, but current detection is dominated by sequence interleaving.
 - Evaluation still has a small number of runs. More repetitions are needed for stronger statistical claims.
 - The current Evil AP test uses hostapd spoofing. Testing another commodity attack tool would strengthen the evaluation.
+- An optional active probe challenge has been added as an attribution-strengthening extension. It should be reported separately from the passive WIDS result.
 
 ## Next Technical Steps
 
@@ -133,6 +134,12 @@ For the zero-day setting, this wording must change: no stream is allowed to be t
    - At least 3 zero-day attack repetitions.
    - At least 2 zero-day good-only controls.
    - Optional: test another Evil AP method, such as airbase-ng, if available.
+
+7. Evaluate optional active challenge.
+   - Use `ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh`.
+   - Confirm `frame_types` includes `probe_resp`.
+   - Compare attack and `RUN_EVIL=0` active-challenge controls.
+   - Present this as optional validation, not as the core passive detector.
 
 ## Report Direction
 

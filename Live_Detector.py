@@ -8,7 +8,7 @@ Newer builds also include:
     RSSI:<db>,NOISE:<db>,RXNS:<ktime_ns>,IEHASH:<fnv32>
 
 Current builds add beacon fingerprint hints:
-    TA:<mac>,CAP:<hex>,BI:<tu>,IECOUNT:<n>,VENDORIES:<n>,RSN:<0|1>,HTCAP:<0|1>
+    TA:<mac>,FTYPE:<BEACON|PROBE_RESP>,CAP:<hex>,BI:<tu>,IECOUNT:<n>,VENDORIES:<n>,RSN:<0|1>,HTCAP:<0|1>
 
 This detector keeps the old one-command behavior, but adds:
     - target BSSID filtering for controlled experiments
@@ -112,6 +112,7 @@ def parse_payload(data):
             else:
                 sample[sample_name] = None
         sample["ta"] = normalize_bssid(fields["TA"]) if fields.get("TA") else None
+        sample["frame_type"] = fields.get("FTYPE", "BEACON").lower()
         sample["ie_hash"] = fields.get("IEHASH")
         return sample
     except ValueError:
@@ -577,6 +578,7 @@ def open_csv(path):
             "wall_time",
             "phase",
             "bssid",
+            "frame_type",
             "seq",
             "delta_seq",
             "tsf",
@@ -831,6 +833,15 @@ def should_process_bssid(bssid, target_bssids, args):
     return True
 
 
+def should_process_frame(sample, args):
+    frame_type = sample.get("frame_type") or "beacon"
+    if frame_type == "beacon":
+        return True
+    if frame_type == "probe_resp" and args.include_probe_responses:
+        return True
+    return False
+
+
 def maybe_print_verdict(bssid, state, args):
     score = rolling_score(state)
     if state["verdict_printed"]:
@@ -880,6 +891,7 @@ def write_csv_row(
             "wall_time": "{:.6f}".format(now),
             "phase": phase,
             "bssid": bssid,
+            "frame_type": sample.get("frame_type") or "beacon",
             "seq": sample["seq"],
             "delta_seq": delta_seq,
             "tsf": sample["tsf"],
@@ -983,6 +995,8 @@ def detect(args):
         while True:
             sample = parse_payload(sock.recv(65535))
             if not sample:
+                continue
+            if not should_process_frame(sample, args):
                 continue
 
             bssid = sample["bssid"]
@@ -1188,6 +1202,11 @@ def build_parser():
         "--zero-day",
         action="store_true",
         help="Treat all observed streams as first-contact candidates; do not assign baseline-like or likely-rogue roles from a trusted baseline.",
+    )
+    parser.add_argument(
+        "--include-probe-responses",
+        action="store_true",
+        help="Include Probe Response management frames. Use this only for optional active challenge experiments.",
     )
     parser.add_argument(
         "--alert-cooldown",

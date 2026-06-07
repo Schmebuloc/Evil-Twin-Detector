@@ -77,19 +77,30 @@ static u32 wids_fnv1a_hash(const u8 *data, u16 len)
 }
 
 static void wids_extract_beacon_fp(struct ieee80211_hdr *hdr, u16 frame_len,
+				   bool is_probe_resp,
 				   struct wids_beacon_fp *fp)
 {
-    const u16 ie_offset = offsetof(struct ieee80211_mgmt, u.beacon.variable);
     const struct ieee80211_mgmt *mgmt = (const struct ieee80211_mgmt *)hdr;
     const u8 *frame = (const u8 *)hdr;
+    u16 ie_offset;
     const u8 *pos;
     const u8 *end;
 
     memset(fp, 0, sizeof(*fp));
 
+    if (is_probe_resp)
+	ie_offset = offsetof(struct ieee80211_mgmt, u.probe_resp.variable);
+    else
+	ie_offset = offsetof(struct ieee80211_mgmt, u.beacon.variable);
+
     if (frame_len >= ie_offset) {
-	fp->beacon_interval = le16_to_cpu(mgmt->u.beacon.beacon_int);
-	fp->capability = le16_to_cpu(mgmt->u.beacon.capab_info);
+	if (is_probe_resp) {
+	    fp->beacon_interval = le16_to_cpu(mgmt->u.probe_resp.beacon_int);
+	    fp->capability = le16_to_cpu(mgmt->u.probe_resp.capab_info);
+	} else {
+	    fp->beacon_interval = le16_to_cpu(mgmt->u.beacon.beacon_int);
+	    fp->capability = le16_to_cpu(mgmt->u.beacon.capab_info);
+	}
     }
 
     if (frame_len <= ie_offset)
@@ -124,7 +135,8 @@ static void wids_extract_beacon_fp(struct ieee80211_hdr *hdr, u16 frame_len,
 static void send_telemetry_to_python(u64 hw_tsf, u16 seq_num, u8 *bssid,
 				     u16 frame_len, int rssi, int noise,
 				     u64 rx_ns, u32 ie_hash, u8 *ta,
-				     struct wids_beacon_fp *fp)
+				     struct wids_beacon_fp *fp,
+				     const char *frame_type)
 {
     struct sk_buff *skb_out;
     struct nlmsghdr *nlh;
@@ -134,11 +146,11 @@ static void send_telemetry_to_python(u64 hw_tsf, u16 seq_num, u8 *bssid,
     if (!wids_nl_sk) return;
 
     snprintf(msg_payload, sizeof(msg_payload),
-	     "BSSID:%pM,TA:%pM,SEQ:%u,TSF:%llu,LEN:%u,RSSI:%d,NOISE:%d,"
+	     "BSSID:%pM,TA:%pM,FTYPE:%s,SEQ:%u,TSF:%llu,LEN:%u,RSSI:%d,NOISE:%d,"
 	     "RXNS:%llu,IEHASH:%08x,CAP:%04x,BI:%u,IECOUNT:%u,VENDORIES:%u,"
 	     "RSN:%u,HTCAP:%u,HTINFO:%u",
-	     bssid, ta, seq_num, (unsigned long long)hw_tsf, frame_len, rssi,
-	     noise, (unsigned long long)rx_ns, ie_hash, fp->capability,
+	     bssid, ta, frame_type, seq_num, (unsigned long long)hw_tsf,
+	     frame_len, rssi, noise, (unsigned long long)rx_ns, ie_hash, fp->capability,
 	     fp->beacon_interval, fp->ie_count, fp->vendor_ie_count,
 	     fp->has_rsn, fp->has_ht_cap, fp->has_ht_info);
     msg_size = strlen(msg_payload) + 1;
@@ -991,15 +1003,19 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 
 	ath9k_process_tsf(rx_stats, rx_status, tsf);
 	/* --- WIDS EVIL TWIN HOOK START --- */
-	if (ieee80211_is_beacon(hdr->frame_control)) {
+	if (ieee80211_is_beacon(hdr->frame_control) ||
+	    ieee80211_is_probe_resp(hdr->frame_control)) {
 		u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
 		struct wids_beacon_fp fp;
+		bool is_probe_resp = ieee80211_is_probe_resp(hdr->frame_control);
+		const char *frame_type = is_probe_resp ? "PROBE_RESP" : "BEACON";
 
-		wids_extract_beacon_fp(hdr, rx_stats->rs_datalen, &fp);
+		wids_extract_beacon_fp(hdr, rx_stats->rs_datalen,
+				       is_probe_resp, &fp);
 		send_telemetry_to_python(rx_status->mactime, seq, hdr->addr3,
 					 rx_stats->rs_datalen, rx_stats->rs_rssi,
 					 ah->noise, ktime_get_ns(), fp.ie_hash,
-					 hdr->addr2, &fp);
+					 hdr->addr2, &fp, frame_type);
 	}
 	/* --- WIDS EVIL TWIN HOOK END --- */
 	ath_debug_stat_rx(sc, rx_stats);
