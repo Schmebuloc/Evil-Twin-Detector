@@ -145,7 +145,9 @@ def new_bucket():
         "challenge_max_responses": 0,
         "challenge_max_fingerprints": 0,
         "challenge_max_ta": 0,
-        "challenge_top_streams": Counter(),
+        "challenge_final_top_stream": "",
+        "challenge_final_top_stream_count": 0,
+        "challenge_final_top_stream_share": None,
         "challenge_top_stream_share": [],
         "challenge_rssi_stdev": [],
         "rssi": [],
@@ -182,9 +184,16 @@ def add_row(bucket, row, verdict_score):
         bucket["challenge_max_ta"],
         parse_int(row.get("challenge_distinct_ta")) or 0,
     )
+    response_count = parse_int(row.get("challenge_response_count")) or 0
     top_stream = row.get("challenge_top_stream") or ""
-    if top_stream:
-        bucket["challenge_top_streams"][top_stream] += 1
+    if response_count >= bucket["challenge_max_responses"]:
+        bucket["challenge_final_top_stream"] = top_stream
+        bucket["challenge_final_top_stream_count"] = (
+            parse_int(row.get("challenge_top_stream_count")) or 0
+        )
+        bucket["challenge_final_top_stream_share"] = parse_float(
+            row.get("challenge_top_stream_share")
+        )
     bucket["challenge_top_stream_share"].append(
         parse_float(row.get("challenge_top_stream_share"))
     )
@@ -358,9 +367,17 @@ def analyze(path, args):
                     )
                 )
                 print(
-                    "    active_response_match: top_streams={} top_share_avg={}".format(
-                        fmt_counter(bucket["challenge_top_streams"]),
-                        fmt_number(mean(bucket["challenge_top_stream_share"]), 3),
+                    "    active_response_match: top_stream={} matches={}/{} share={} "
+                    "support_events={}".format(
+                        (
+                            "s" + bucket["challenge_final_top_stream"]
+                            if bucket["challenge_final_top_stream"]
+                            else "none"
+                        ),
+                        bucket["challenge_final_top_stream_count"],
+                        bucket["challenge_max_responses"],
+                        fmt_number(bucket["challenge_final_top_stream_share"], 3),
+                        bucket["events"].get("ACTIVE_RESPONSE_MATCH_STREAM", 0),
                     )
                 )
             if bucket["stream_roles"]:
