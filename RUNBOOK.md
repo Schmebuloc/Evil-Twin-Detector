@@ -50,6 +50,7 @@ Keep `EVIL=node086` in the control command if that node was used in a previous a
 - `Live_Detector.py` groups repeated alerts, prints rolling summaries, writes CSV evidence, and reports clock-fit slope/skew metrics.
 - `analyze_detector_csv.py` summarizes detection delay, baseline false positives, event counts, RSSI, and clock evidence from `detector.csv`.
 - `evaluate_runs.py` combines saved attack/control CSVs into one report-ready evaluation table.
+- `simulate_detector_runs.py` creates deterministic offline attack/control CSVs and evaluates them when the live nodes are unavailable.
 
 ## Connect To NITOS
 
@@ -94,6 +95,53 @@ ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node
 
 This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Probe Responses are excluded from beacon-stream splitting and sequence scoring, but they can contribute separate active-response diversity or response-to-stream matching evidence after conservative thresholds.
 
+For the final repeated evaluation, use a fixed three-minute detector window:
+
+```bash
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+```
+
+The timer starts when `Live_Detector.py` starts. After 180 seconds,
+`master.sh` sends a clean interrupt so the detector writes its final summary
+and stops. The success line becomes:
+
+```text
+[+] ZERO-DAY CAPTURE COMPLETE. EVIDENCE IS READY.
+```
+
+Use the same `CAPTURE_SECONDS` value for every attack and control included in
+one evaluation table.
+
+## Offline Simulation When Nodes Are Busy
+
+Simulation cannot replace the live RF/NITOS evidence, but it is useful for
+regression testing the analyzer/evaluator path and for checking edge cases while
+reservations are unavailable.
+
+Run:
+
+```bash
+cd ~/Evil-Twin-Detector
+python3 simulate_detector_runs.py --out simulation_runs
+```
+
+Expected result:
+
+```text
+sim_attack_passive: PASS_ZERO_DAY_DETECTION
+sim_attack_active_support: PASS_ZERO_DAY_DETECTION
+sim_control_clean: PASS_ZERO_DAY_CONTROL
+```
+
+The script writes:
+
+```text
+simulation_runs/simulation_results.md
+```
+
+Label these results as simulated/offline in the report. Use the real saved
+NITOS CSV/log/meta files for live experiment claims.
+
 Expected analyzer interpretation for a successful zero-day attack run:
 
 ```text
@@ -102,7 +150,7 @@ stream_roles: candidate_stream:...
 stream_ids: 0:candidate_stream:..., 1:candidate_stream:...
 zero_day_candidates: s1 score=... top_rows=... clock_rms=...us clock_skew=...ppm reasons=...
 frame_types: beacon:..., probe_resp:...
-active_response_match: top_streams=...
+active_response_match: top_stream=s1 matches=.../... share=... support_events=...
 PASS_ZERO_DAY_DETECTION
 ```
 
@@ -206,6 +254,12 @@ PASS_ATTACK
 PASS_CONTROL
 PASS_ZERO_DAY_DETECTION
 ```
+
+The evaluator now prints a second `Aggregate metrics` table. After repeated
+runs, use that table for the report's detection rate, false-positive rate,
+median detection delay, mean attack/control alert rates, and active-response
+support rate. Do not draw final percentage conclusions from only one
+attack/control pair.
 
 If a run shows `BASELINE_NOISY`, do not use it as primary report evidence unless you explain the contamination or threshold issue.
 
