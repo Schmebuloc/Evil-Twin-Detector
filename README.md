@@ -29,6 +29,7 @@ Override these with environment variables when running `master.sh`.
 - `Live_Detector_v2.py`: compatibility wrapper that runs `Live_Detector.py`.
 - `analyze_detector_csv.py`: summarizes detection delay, event counts, baseline alerts, and clock/RSSI evidence from `detector.csv`.
 - `evaluate_runs.py`: combines multiple saved experiment CSV/meta files into one report-ready evaluation table.
+- `simulate_detector_runs.py`: generates deterministic offline attack/control CSVs and evaluates them when live testbed nodes are unavailable.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 
 ## Run From NITOS
@@ -83,6 +84,30 @@ ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node
 ```
 
 This keeps node088 passive, but uses node080 to send ordinary active scan probes for the experiment SSID. The detector includes `PROBE_RESP` telemetry only in this mode. Probe Responses are excluded from beacon-stream splitting, but they can add conservative active-response evidence if multiple stable response fingerprints appear or if responses consistently match one candidate beacon stream.
+
+For repeated report experiments, use a fixed capture window so attack and
+control runs are directly comparable:
+
+```bash
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+```
+
+When `CAPTURE_SECONDS` is nonzero, `master.sh` stops the detector cleanly after
+that many seconds and leaves a complete CSV/log pair ready for analysis. The
+default remains `0`, which preserves the original continuously running
+behavior.
+
+If the NITOS nodes are unavailable, run the offline simulator to regression-test
+the analyzer/evaluator path without touching any wireless hardware:
+
+```bash
+python3 simulate_detector_runs.py --out simulation_runs
+```
+
+This creates simulated zero-day attack/control CSV files and writes
+`simulation_runs/simulation_results.md`. Simulation output is useful for code
+validation and report support, but it must be labeled as simulation and should
+not be presented as live RF evidence.
 
 Run a good-only false-positive control by skipping the Evil AP:
 
@@ -166,6 +191,11 @@ python3 evaluate_runs.py \
   control_node072=~/control_good_only_node072_detector.csv \
   --markdown ~/evil_twin_results.md
 ```
+
+The generated report also includes aggregate detection rate, false-positive
+rate, median detection delay, mean alert rates, mean maximum rolling score, and
+active-response support. These aggregate values are the preferred source for
+the final evaluation conclusions after repeated attack/control runs.
 
 ## Manual Run Order
 
