@@ -56,6 +56,21 @@ The detector currently uses these evidence features:
 
 ## Live Evaluation Results
 
+### Expanded Live Evidence Snapshot
+
+After the latest NITOS runs, the combined live evidence set contains:
+
+| Scope | Attacks detected | Detection rate | Clean controls | Mean attack alert rate | Mean control alert rate | Median detect delay |
+| --- | --- | --- | --- | --- | --- | --- |
+| All live runs | 7/7 | 100.0% | 5/6 | 77.3% | 0.2% | 0.457s |
+| Zero-day runs | 6/6 | 100.0% | 5/6 | 74.4% | 0.2% | 0.450s |
+| Active zero-day runs | 5/5 | 100.0% | 4/5 | 79.3% | 0.3% | 0.457s |
+
+The one non-clean control is `airbase_control_180_r1_node072_node088`, which
+was marked `CHECK_ZERO_DAY_CONTROL` because of low-level active-response
+fingerprint diversity noise. It still had one stream, `score=0.0`, and no rogue
+candidate. The repeated airbase control r2 produced 0 alerts.
+
 ### Active Zero-Day Hostapd Runs
 
 The strongest repeated evidence currently comes from three 180-second live
@@ -92,11 +107,22 @@ Interpretation:
 - Active challenge was neutral in r1/r3, but passive stream evidence still
   detected the attack. It should remain supporting evidence, not the core claim.
 
-### Airbase-ng Commodity Attack Run
+### Airbase-ng Commodity Attack Runs
 
 An airbase-ng Evil Twin scenario was added with `EVIL_TOOL=airbase`.
 
-Attack result:
+Aggregate result:
+
+| Metric | Result |
+| --- | --- |
+| Attacks detected | 2/2 |
+| Detection rate | 100.0% |
+| Clean controls | 1/2 |
+| Mean attack alert rate | 98.9% |
+| Mean control alert rate | 0.5% |
+| Median detection delay | 0.467s |
+
+Attack r1:
 
 | Metric | Result |
 | --- | --- |
@@ -108,7 +134,19 @@ Attack result:
 | Max rolling | 100 |
 | Main evidence | `IE_LEN_CHANGE`, `ZERO_DAY_ROGUE_CANDIDATE`, `SEQ_REPLAY_OR_REVERSAL` |
 
-Control result:
+Attack r2:
+
+| Metric | Result |
+| --- | --- |
+| Verdict | `PASS_ZERO_DAY_DETECTION` |
+| Monitor alerts | 9880 / 9992 (98.9%) |
+| Candidate streams | 2 |
+| Top candidate | `s1 score=85.0` |
+| Detection delay | 0.489s |
+| Max rolling | 100 |
+| Main evidence | `IE_LEN_CHANGE`, `ZERO_DAY_ROGUE_CANDIDATE`, `SEQ_REPLAY_OR_REVERSAL` |
+
+Control r1:
 
 | Metric | Result |
 | --- | --- |
@@ -119,13 +157,47 @@ Control result:
 | Rogue candidate | none |
 | Active response match | `s0 135/135` |
 
+Control r2:
+
+| Metric | Result |
+| --- | --- |
+| Verdict | `PASS_ZERO_DAY_CONTROL` |
+| Monitor alerts | 0 / 4670 (0.0%) |
+| Candidate streams | 1 |
+| Top candidate | `s0 score=0.0` |
+| Rogue candidate | none |
+| Active response match | `s0 114/114` |
+
 Interpretation:
 
-- airbase-ng produced very strong attack evidence, showing the detector is not
-  tied only to a hostapd attacker.
-- The matching good-only active control was slightly noisier than hostapd
-  controls, but it did not produce a rogue candidate. Report this honestly as
-  low-level active-challenge noise rather than a confirmed false rogue stream.
+- airbase-ng produced strong repeated attack evidence, showing the detector is
+  not tied only to a hostapd attacker.
+- The first good-only active airbase control was slightly noisier than hostapd
+  controls, but it did not produce a rogue candidate.
+- The repeated airbase control was perfectly clean, supporting the
+  interpretation that r1 was low-level active-challenge noise rather than a
+  false rogue stream.
+
+### Passive-Only Zero-Day Run
+
+A passive-only zero-day attack/control pair was run with `ACTIVE_CHALLENGE=0`
+and `USER2=`. This is important because the project scope is a passive WIDS
+assistant and the active challenge should remain secondary evidence.
+
+Result:
+
+| Run | Verdict | Monitor alerts | Candidate streams | Top candidate | Detection delay |
+| --- | --- | --- | --- | --- | --- |
+| `passive_attack_180_r1_node072_node088` | `PASS_ZERO_DAY_DETECTION` | 1760 / 3517 (50.0%) | 2 | `s1 score=60.0` | 0.410s |
+| `passive_control_180_r1_node072_node088` | `PASS_ZERO_DAY_CONTROL` | 0 / 1758 (0.0%) | 1 | `s0 score=0.0` | n/a |
+
+Interpretation:
+
+- The passive-only attack detected duplicate AP identity behavior using beacon
+  telemetry alone.
+- The passive-only control stayed fully quiet with one candidate stream and no
+  rogue candidate.
+- This supports the core passive WIDS claim independently of active probing.
 
 ### Takeover / Replacement Run
 
@@ -171,8 +243,11 @@ The live NITOS evidence supports three useful claims:
    hostapd controls.
 
 3. **Commodity attack coverage.** The detector works against hostapd spoofing
-   and has first evidence against airbase-ng. The airbase-ng control should be
-   repeated if time allows because it was noisier than the hostapd controls.
+   and repeated airbase-ng spoofing. airbase-ng control r1 was noisy but did not
+   produce a rogue candidate, while airbase-ng control r2 was clean.
+
+4. **Passive-only operation.** The detector can pass a zero-day attack/control
+   pair without active probing or a client node.
 
 ## What Is Not Fully Solved
 
@@ -192,10 +267,6 @@ That limitation is expected because the detector observes over-the-air telemetry
 not lab node identities. In NITOS we know the node mapping from the experiment
 metadata, but the detector itself performs stream-level attribution.
 
-The airbase-ng evaluation currently has one attack/control pair. It is good
-evidence, but repeated airbase-ng controls would make the commodity-tool claim
-stronger.
-
 There is no production daemon/dashboard yet. The current implementation is a
 research prototype with scripts, CSV/log evidence, analyzers, evaluator, and a
 Markdown report generator.
@@ -211,30 +282,36 @@ Additional live evidence on `nitlab3`:
 - `~/active_180_r1_r2_r3_results.md`
 - `~/evil_twin_live_evidence_report.md`
 - `~/airbase_180_r1_results.md`
+- `~/airbase_180_r1_r2_results.md`
+- `~/passive_180_r1_results.md`
 - `~/takeover_hostapd_150_r1_results.md`
+- `~/expanded_live_evidence_results.md`
+- `~/expanded_zero_day_live_evidence_report.md`
 - `~/airbase_attack_180_r1_node072_node088*`
+- `~/airbase_attack_180_r2_node072_node088*`
 - `~/airbase_control_180_r1_node072_node088*`
+- `~/airbase_control_180_r2_node072_node088*`
+- `~/passive_attack_180_r1_node072_node088*`
+- `~/passive_control_180_r1_node072_node088*`
 - `~/takeover_hostapd_150_r1_node072_node088*`
 
 ## Recommended Next Steps
 
-1. Repeat the airbase-ng control once if node time allows.
-   - Goal: verify that the 0.9% low-level control noise is stable and does not
-     create rogue candidates.
-
-2. Save the new live evidence under `evidence/` if repository size is acceptable.
+1. Save the new live evidence under `evidence/` if repository size is acceptable.
    - At minimum, commit Markdown summaries and SHA256 checksums.
    - Commit raw CSV/log files only when they are needed for reproducibility and
      size remains manageable.
 
-3. Use the zero-day hostapd 3-pair aggregate as the main final-report evidence.
+2. Use the zero-day hostapd 3-pair aggregate as the cleanest repeated main
+   final-report evidence.
    - It is the cleanest repeated result: 100% detection and 0% false positives.
 
-4. Present airbase-ng and takeover as strengthening extensions.
+3. Present passive-only, airbase-ng, and takeover as strengthening extensions.
+   - passive-only: confirms the core WIDS claim without active probes.
    - airbase-ng: commodity attacker diversity.
    - takeover: baseline/replacement scenario when the real AP is knocked down.
 
-5. Keep active challenge as secondary evidence.
+4. Keep active challenge as secondary evidence.
    - It can support attribution when it matches the suspicious stream.
    - It can be neutral without invalidating the passive detector.
 
