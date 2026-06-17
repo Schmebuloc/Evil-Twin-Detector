@@ -1,25 +1,35 @@
 # Evil Twin Detector Progress Report
 
-Date: 2026-06-05
+Date: 2026-06-17
 
 ## Project Scope
 
-This project is currently a practical Evil Twin detection assistant for an ath9k-based WIDS setup. It focuses on passive monitoring of beacon frames through a modified ath9k driver and a Python user-space detector.
+This project is a practical Evil Twin detection assistant for an ath9k-based
+WIDS setup. It uses modified ath9k/mac80211 telemetry, exported through Netlink,
+to analyze low-level 802.11 beacon and probe-response behavior from user space.
 
-The goal is not to make a binary cryptographic proof of identity. The goal is to produce a confidence-based warning that a claimed AP identity is being transmitted by more than one physical source, especially in the zero-day first-contact scenario where no long historical baseline exists.
+The main claim is zero-day first-contact detection: the detector can identify
+suspicious duplicate AP identity behavior without trusting a previous legitimate
+baseline stream. It should be presented as a stream-level confidence engine, not
+as a cryptographic proof of AP identity and not as direct physical-node
+attribution.
 
 ## Current Implementation Status
 
 The current system implements the core pipeline promised in the proposal:
 
-- Modified ath9k telemetry extraction from beacon frames.
+- Modified ath9k telemetry extraction from beacon/probe-response frames.
 - Netlink bridge from kernel space to user space.
 - Python live detector with target-BSSID filtering.
-- Baseline and monitor phases.
-- CSV evidence logging.
-- Multi-feature heuristic scoring.
-- Experiment metadata logging.
-- Attack/control result summarization.
+- Baseline-assisted mode and zero-day first-contact mode.
+- Fixed-duration capture windows through `CAPTURE_SECONDS`.
+- CSV, log, and metadata evidence output.
+- Stream splitting under one claimed BSSID.
+- No-baseline rogue candidate ranking for zero-day runs.
+- Optional active probe challenge through `ACTIVE_CHALLENGE=1`.
+- Commodity attacker selection through `EVIL_TOOL=hostapd|airbase`.
+- Replacement/takeover scenario through `TAKEOVER=1`.
+- Analyzer, evaluator, offline simulator, and presentation report generator.
 
 The detector currently uses these evidence features:
 
@@ -39,120 +49,210 @@ The detector currently uses these evidence features:
 - Stream-attribution support:
   - `NEW_BEACON_STREAM`
   - `LIKELY_ROGUE_STREAM`
+  - `ZERO_DAY_ROGUE_CANDIDATE`
+- Active challenge support:
+  - `ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY`
+  - `ACTIVE_RESPONSE_MATCH_STREAM`
 
-## Current Evaluation Results
+## Live Evaluation Results
 
-The current evidence set contains three attack runs and two good-only control runs. These are useful controlled experiments, but they are baseline-assisted evaluations. They prove that the pipeline detects same-BSSID interleaving and can separate streams when a clean observation window is available.
+### Active Zero-Day Hostapd Runs
 
-They do not yet fully prove the main zero-day first-contact scenario where Good and Evil are already active before detector observation.
+The strongest repeated evidence currently comes from three 180-second live
+active zero-day hostapd attack/control pairs on NITOS.
 
-| Run | Type | Good | Detector | Baseline alerts | Monitor alerts | Max rolling | Detect delay | Top monitor events | Verdict |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| attack_clean | attack | node080 | node088 | 0 / 195 (0.0%) | 20893 / 24575 (85.0%) | 84 | 10.319 | RSSI_SWING:20883, SEQ_LARGE_JUMP:10823, SEQ_REPLAY_OR_REVERSAL:10068 | PASS_ATTACK |
-| attack_node072 | attack | node072 | node088 | 2 / 195 (1.0%) | 8039 / 8136 (98.8%) | 79 | 42.270 | SEQ_LARGE_JUMP:4138, SEQ_REPLAY_OR_REVERSAL:3901, RSSI_SWING:10 | PASS_ATTACK |
-| control_node072 | control | node072 | node088 | 0 / 195 (0.0%) | 14 / 33187 (0.0%) | 3 | n/a | RSSI_SWING:14 | PASS_CONTROL |
-| attack_stream | attack | node072 | node088 | 0 / 195 (0.0%) | 6412 / 6506 (98.6%) | 95 | 10.194 | SEQ_REPLAY_OR_REVERSAL:3206, SEQ_LARGE_JUMP:3205, LIKELY_ROGUE_STREAM:3203 | PASS_ATTACK |
-| control_stream | control | node072 | node088 | 0 / 195 (0.0%) | 0 / 1320 (0.0%) | 0 | n/a | none | PASS_CONTROL |
+Setup:
+
+- Good AP: `node072`
+- Evil AP: `node073` or earlier reserved evil node for r1
+- Detector: `node088`
+- Active challenger: `node069`
+- Mode: `ZERO_DAY=1 ACTIVE_CHALLENGE=1 CAPTURE_SECONDS=180`
+
+Aggregate result:
+
+| Metric | Result |
+| --- | --- |
+| Attacks detected | 3/3 |
+| Detection rate | 100.0% |
+| Clean controls | 3/3 |
+| False-positive rate | 0.0% |
+| Median detection delay | 0.457s |
+| Mean attack alert rate | 66.3% |
+| Mean control alert rate | 0.1% |
+| Mean attack max rolling | 87.3 |
+| Active attacks supported | 33.3% |
+| Active controls with events | 0 |
+
+Interpretation:
+
+- Every attack run produced a zero-day rogue candidate stream.
+- Every control run stayed at one candidate stream with no rogue candidate.
+- Active challenge strongly supported the suspicious stream in r2.
+- Active challenge was neutral in r1/r3, but passive stream evidence still
+  detected the attack. It should remain supporting evidence, not the core claim.
+
+### Airbase-ng Commodity Attack Run
+
+An airbase-ng Evil Twin scenario was added with `EVIL_TOOL=airbase`.
+
+Attack result:
+
+| Metric | Result |
+| --- | --- |
+| Verdict | `PASS_ZERO_DAY_DETECTION` |
+| Monitor alerts | 6667 / 6736 (99.0%) |
+| Candidate streams | 2 |
+| Top candidate | `s0 score=85.0` |
+| Detection delay | 0.444s |
+| Max rolling | 100 |
+| Main evidence | `IE_LEN_CHANGE`, `ZERO_DAY_ROGUE_CANDIDATE`, `SEQ_REPLAY_OR_REVERSAL` |
+
+Control result:
+
+| Metric | Result |
+| --- | --- |
+| Verdict | `CHECK_ZERO_DAY_CONTROL` |
+| Monitor alerts | 40 / 4380 (0.9%) |
+| Candidate streams | 1 |
+| Top candidate | `s0 score=0.0` |
+| Rogue candidate | none |
+| Active response match | `s0 135/135` |
+
+Interpretation:
+
+- airbase-ng produced very strong attack evidence, showing the detector is not
+  tied only to a hostapd attacker.
+- The matching good-only active control was slightly noisier than hostapd
+  controls, but it did not produce a rogue candidate. Report this honestly as
+  low-level active-challenge noise rather than a confirmed false rogue stream.
+
+### Takeover / Replacement Run
+
+A replacement scenario was added with `TAKEOVER=1`. This is not zero-day
+first-contact. It is a baseline/replacement scenario:
+
+1. The detector observes the good AP for a short live baseline.
+2. The legitimate AP is stopped.
+3. The evil AP starts with the same claimed BSSID.
+4. The detector checks whether the new single AP behavior matches the recent
+   baseline.
+
+Result:
+
+| Metric | Result |
+| --- | --- |
+| Verdict | `PASS_ATTACK` |
+| Baseline alerts | 0 / 341 (0.0%) |
+| Monitor alerts | 2368 / 2500 (94.7%) |
+| Main evidence | `LIKELY_ROGUE_STREAM` |
+| Max rolling | 78 |
+| Detection delay | 13.358s |
+
+Interpretation:
+
+- The detector stayed quiet while the real AP was present.
+- After the good AP was stopped and the spoofed AP took over, the detector
+  reported a likely rogue stream against the recent baseline.
+- This extends the demonstration to a realistic attacker replacement case, but
+  it should be clearly separated from the no-baseline zero-day claim.
 
 ## What These Results Prove
 
-The current prototype can detect Evil Twin behavior in the NITOS setup when two APs broadcast using the same SSID/BSSID. The strongest evidence is sequence-number interleaving:
+The live NITOS evidence supports three useful claims:
 
-- In attack runs, the monitor phase shows thousands of sequence jumps/reversals.
-- In the good-only control, there is no critical sequence evidence.
-- The control run only shows minor RSSI-only noise, and the rolling score stays very low.
-- With stream tracking enabled, the attack run identifies a `LIKELY_ROGUE_STREAM` while the matching control run stays entirely `baseline_like`.
+1. **Zero-day duplicate identity detection.** When good and evil APs are already
+   present before observation, the detector can split the claimed BSSID into
+   candidate streams and rank a suspicious stream without trusting a baseline.
 
-This supports the narrower claim that a passive WIDS assistant can detect commodity Evil Twin behavior and can separate same-BSSID beacon traffic into streams in controlled NITOS experiments.
+2. **Low false-positive behavior in controls.** Good-only zero-day controls stay
+   at one stream with no rogue candidate. Minor active-challenge noise can
+   appear, but it does not become a zero-day rogue candidate in the repeated
+   hostapd controls.
 
-The original project goal is stricter: no trusted baseline and simultaneous first contact. That now needs to be evaluated with `ZERO_DAY=1`.
+3. **Commodity attack coverage.** The detector works against hostapd spoofing
+   and has first evidence against airbase-ng. The airbase-ng control should be
+   repeated if time allows because it was noisier than the hostapd controls.
 
-## What Is Not Fully Solved Yet
+## What Is Not Fully Solved
 
-The detector can currently say:
-
-```text
-This claimed BSSID is suspicious.
-```
-
-It cannot yet reliably say:
+The detector can say:
 
 ```text
-node086 is the Evil AP.
+This claimed BSSID is suspicious, and stream sN is the strongest rogue candidate.
 ```
 
-That limitation is expected because the detector observes over-the-air beacon telemetry, not NITOS node identities. In baseline-assisted mode, stream tracking bridges part of this gap by identifying:
+It cannot directly say:
 
 ```text
-stream 0 = baseline-like
-stream 1 = likely rogue
+node073 is the physical attacker in a real deployment.
 ```
 
-This is attribution to an over-the-air stream, not direct physical node naming. In the latest baseline-assisted attack stream run, the detector reported `LIKELY_ROGUE_STREAM:3203`; in the matching good-only stream control, no rogue stream appeared.
+That limitation is expected because the detector observes over-the-air telemetry,
+not lab node identities. In NITOS we know the node mapping from the experiment
+metadata, but the detector itself performs stream-level attribution.
 
-For the zero-day setting, this wording must change: no stream is allowed to be treated as known-good just because it was seen first. The detector should instead report multiple candidate streams and assign probabilistic suspicion based on sequence, IE, RSSI, and clock behavior.
+The airbase-ng evaluation currently has one attack/control pair. It is good
+evidence, but repeated airbase-ng controls would make the commodity-tool claim
+stronger.
 
-## Current Limitations
+There is no production daemon/dashboard yet. The current implementation is a
+research prototype with scripts, CSV/log evidence, analyzers, evaluator, and a
+Markdown report generator.
 
-- RSSI-only noise can appear in good-only runs, but it does not raise the final confidence score significantly.
-- Clock-skew features are logged and available, but current detection is dominated by sequence interleaving.
-- Evaluation still has a small number of runs. More repetitions are needed for stronger statistical claims.
-- The current Evil AP test uses hostapd spoofing. Testing another commodity attack tool would strengthen the evaluation.
-- An optional active probe challenge has been added as an attribution-strengthening extension. It should be reported separately from the passive WIDS result.
+## Current Evidence Files
 
-## Next Technical Steps
+Committed evidence:
 
-1. Pull and run the updated zero-day detector.
-   - Use `ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh`.
-   - Confirm Good and Evil are both active before detector observation starts.
-   - Confirm stream roles are candidate labels, not trusted baseline labels.
-   - Confirm analyzer output includes `zero_day_candidates` and, when evidence is strong enough, `ZERO_DAY_ROGUE_CANDIDATE`.
+- `evidence/active_180_r1/`
 
-2. Validate no-baseline candidate ranking.
-   - The detector now exports per-stream `stream_clock_rms_us`, `stream_clock_skew_ppm`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons`.
-   - The ranking uses sequence conflicts, beacon fingerprint fields, transmitter address, RSSI profile, and no-baseline clock behavior.
-   - Avoid claiming a single definite Evil AP unless repeated runs make the same candidate pattern appear.
+Additional live evidence on `nitlab3`:
 
-3. Repeat zero-day attack/control runs.
-   - At least 3 zero-day attack repetitions.
-   - At least 2 zero-day good-only controls.
+- `~/active_180_r1_r2_r3_results.md`
+- `~/evil_twin_live_evidence_report.md`
+- `~/airbase_180_r1_results.md`
+- `~/takeover_hostapd_150_r1_results.md`
+- `~/airbase_attack_180_r1_node072_node088*`
+- `~/airbase_control_180_r1_node072_node088*`
+- `~/takeover_hostapd_150_r1_node072_node088*`
 
-4. Tune stream thresholds if needed.
-   - `--stream-new-cost`
-   - `--stream-min-packets`
-   - `--stream-seq-window`
-   - `--stream-candidate-score`
-   - `--stream-fingerprint-weight`
-   - `--stream-clock-skew-delta-ppm`
+## Recommended Next Steps
 
-5. Validate clock-skew reporting.
-   - Check whether `clock_skew_outlier` appears in attack runs.
-   - Confirm it does not appear in good-only zero-day controls.
-   - Treat clock skew as supporting evidence unless repeated runs show stable separation.
+1. Repeat the airbase-ng control once if node time allows.
+   - Goal: verify that the 0.9% low-level control noise is stable and does not
+     create rogue candidates.
 
-6. Build final evaluation set.
-   - At least 3 zero-day attack repetitions.
-   - At least 2 zero-day good-only controls.
-   - Optional: test another Evil AP method, such as airbase-ng, if available.
+2. Save the new live evidence under `evidence/` if repository size is acceptable.
+   - At minimum, commit Markdown summaries and SHA256 checksums.
+   - Commit raw CSV/log files only when they are needed for reproducibility and
+     size remains manageable.
 
-7. Evaluate optional active challenge.
-   - Use `ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh`.
-   - Confirm `frame_types` includes `probe_resp`.
-   - Compare attack and `RUN_EVIL=0` active-challenge controls.
-   - Present this as optional validation, not as the core passive detector.
+3. Use the zero-day hostapd 3-pair aggregate as the main final-report evidence.
+   - It is the cleanest repeated result: 100% detection and 0% false positives.
+
+4. Present airbase-ng and takeover as strengthening extensions.
+   - airbase-ng: commodity attacker diversity.
+   - takeover: baseline/replacement scenario when the real AP is knocked down.
+
+5. Keep active challenge as secondary evidence.
+   - It can support attribution when it matches the suspicious stream.
+   - It can be neutral without invalidating the passive detector.
 
 ## Report Direction
 
-The final report should present the project as a practical confidence engine, not as a perfect AP identity oracle. The strongest claim supported so far is:
+The final report should present the project as a practical WIDS confidence
+engine, not as a perfect AP identity oracle. The strongest supported claim is:
 
 ```text
-The system reliably detects that a claimed AP identity is being transmitted by multiple sources in controlled NITOS Evil Twin experiments, while remaining quiet in good-only control conditions.
+The system detects duplicate AP identity behavior in a zero-day first-contact
+setting by using ath9k-exported low-level telemetry to split and rank candidate
+over-the-air streams under the same claimed BSSID.
 ```
 
-The baseline-assisted stream-attribution claim has first evidence:
+The careful limitation statement is:
 
 ```text
-The system can separate the suspicious BSSID into baseline-like and likely-rogue beacon streams.
+The detector ranks suspicious RF streams. Direct physical AP attribution requires
+external deployment context, such as sensor position, controlled testbed roles,
+or additional localization evidence.
 ```
-
-The true zero-day claim now has the required implementation path: no trusted baseline, candidate stream separation, and probabilistic rogue candidate ranking. It still needs repeated `ZERO_DAY=1` attack/control runs before presenting it as the final result.

@@ -11,9 +11,9 @@ Current four-node reservation layout:
 | Role | Node |
 | --- | --- |
 | Good AP | `node072` |
-| Evil AP | `node086` |
+| Evil AP | `node073` |
 | Detector | `node088` |
-| Client / traffic node | `node080` |
+| Client / traffic node | `node069` |
 
 Override these with environment variables when running `master.sh`.
 
@@ -23,12 +23,14 @@ Override these with environment variables when running `master.sh`.
 - `active_probe_challenge.sh`: optional active validation helper that sends ordinary SSID scan probes from the client node.
 - `setup_good_ap.sh`: starts the legitimate AP.
 - `setup_evil_ap.sh`: starts the evil AP with optional spoofed BSSID argument.
+- `setup_evil_airbase.sh`: starts an airbase-ng Evil Twin AP for commodity-tool evaluation.
 - `setup_users.sh`: compiles/loads the modified ath9k driver and configures monitor or station mode.
 - `init.c`, `recv.c`: modified ath9k source files.
 - `Live_Detector.py`: main detector with target filtering, grouped alerts, rolling summaries, and CSV evidence.
 - `Live_Detector_v2.py`: compatibility wrapper that runs `Live_Detector.py`.
 - `analyze_detector_csv.py`: summarizes detection delay, event counts, baseline alerts, and clock/RSSI evidence from `detector.csv`.
 - `evaluate_runs.py`: combines multiple saved experiment CSV/meta files into one report-ready evaluation table.
+- `report_detector_results.py`: builds a presentation-ready Markdown report on top of evaluator output.
 - `simulate_detector_runs.py`: generates deterministic offline attack/control CSVs and evaluates them when live testbed nodes are unavailable.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 
@@ -58,19 +60,19 @@ Run the full deployment:
 
 ```bash
 chmod +x *.sh
-GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 Run with only three nodes by leaving `USER2` empty. This is enough for beacon-based detection because the detector does not require a client to see AP beacons:
 
 ```bash
-GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 Run the actual zero-day first-contact experiment, where Good and Evil are both active before detector observation:
 
 ```bash
-ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly.
@@ -80,22 +82,48 @@ For a successful zero-day attack run, the analyzer should report only `MONITOR` 
 Optional active validation extension:
 
 ```bash
-ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
-This keeps node088 passive, but uses node080 to send ordinary active scan probes for the experiment SSID. The detector includes `PROBE_RESP` telemetry only in this mode. Probe Responses are excluded from beacon-stream splitting, but they can add conservative active-response evidence if multiple stable response fingerprints appear or if responses consistently match one candidate beacon stream.
+This keeps node088 passive, but uses node069 to send ordinary active scan probes for the experiment SSID. The detector includes `PROBE_RESP` telemetry only in this mode. Probe Responses are excluded from beacon-stream splitting, but they can add conservative active-response evidence if multiple stable response fingerprints appear or if responses consistently match one candidate beacon stream.
 
 For repeated report experiments, use a fixed capture window so attack and
 control runs are directly comparable:
 
 ```bash
-CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 When `CAPTURE_SECONDS` is nonzero, `master.sh` stops the detector cleanly after
 that many seconds and leaves a complete CSV/log pair ready for analysis. The
 default remains `0`, which preserves the original continuously running
 behavior.
+
+Run a commodity airbase-ng Evil Twin instead of the default hostapd Evil Twin:
+
+```bash
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 CHALLENGE_ROUNDS=60 CHALLENGE_INTERVAL=0.5 ZERO_DAY=1 EVIL_TOOL=airbase GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
+```
+
+`EVIL_TOOL=hostapd` remains the default. airbase-ng runs are useful as
+commodity-tool evidence, but should be paired with `RUN_EVIL=0` controls because
+active probe responses can add low-level fingerprint-diversity noise:
+
+```bash
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 CHALLENGE_ROUNDS=60 CHALLENGE_INTERVAL=0.5 ZERO_DAY=1 RUN_EVIL=0 EVIL_TOOL=airbase GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
+```
+
+Run a takeover/replacement scenario where the detector first observes a clean
+Good AP baseline, then the Good AP is stopped and only the spoofed Evil AP
+remains:
+
+```bash
+CAPTURE_SECONDS=150 BASELINE_SECONDS=35 TAKEOVER=1 ACTIVE_CHALLENGE=1 CHALLENGE_ROUNDS=60 CHALLENGE_INTERVAL=0.5 EVIL_TOOL=hostapd GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
+```
+
+This is not the zero-day first-contact claim. It is a baseline/replacement
+scenario for the case where the attacker knocks down the legitimate AP and then
+takes over the same SSID/BSSID.
 
 If the NITOS nodes are unavailable, run the offline simulator to regression-test
 the analyzer/evaluator path without touching any wireless hardware:
@@ -112,10 +140,10 @@ not be presented as live RF evidence.
 Run a good-only false-positive control by skipping the Evil AP:
 
 ```bash
-RUN_EVIL=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
-Keep `EVIL=node086` in the control command if that node was used in a previous attack run. The script will not start the Evil AP, but it will clean stale `hostapd` on that node before the control run begins.
+Keep `EVIL=node073` in the control command if that node was used in a previous attack run. The script will not start the Evil AP, but it will clean stale `hostapd` on that node before the control run begins.
 
 `master.sh` validates active node roles before deployment. If the same node is accidentally assigned twice, it exits before changing any node state.
 
@@ -141,14 +169,14 @@ By default, `master.sh` runs a short baseline-assisted evaluation phase:
 Tune or skip the baseline-assisted phase:
 
 ```bash
-BASELINE_SECONDS=30 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
-BASELINE_SECONDS=0 GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+BASELINE_SECONDS=30 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
+BASELINE_SECONDS=0 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 If you only want alert rows during a long experiment:
 
 ```bash
-DETECTOR_CSV_MODE=alerts GOOD=node080 EVIL=node086 USER1=node088 USER2= ./master.sh
+DETECTOR_CSV_MODE=alerts GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 Watch the result:
@@ -196,6 +224,20 @@ The generated report also includes aggregate detection rate, false-positive
 rate, median detection delay, mean alert rates, mean maximum rolling score, and
 active-response support. These aggregate values are the preferred source for
 the final evaluation conclusions after repeated attack/control runs.
+
+Build a presentation-ready Markdown report from saved CSVs:
+
+```bash
+cd ~/Evil-Twin-Detector
+python3 report_detector_results.py \
+  ~/active_attack_180_r1_node072_node088.csv \
+  ~/active_attack_180_r2_node072_node088.csv \
+  ~/active_attack_180_r3_node072_node088.csv \
+  ~/active_control_180_r1_node072_node088.csv \
+  ~/active_control_180_r2_node072_node088.csv \
+  ~/active_control_180_r3_node072_node088.csv \
+  --markdown ~/evil_twin_live_evidence_report.md
+```
 
 ## Manual Run Order
 

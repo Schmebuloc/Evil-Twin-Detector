@@ -14,6 +14,8 @@ SUMMARY_INTERVAL="${SUMMARY_INTERVAL:-10}"
 ALERT_COOLDOWN="${ALERT_COOLDOWN:-3}"
 BASELINE_SECONDS="${BASELINE_SECONDS:-20}"
 RUN_EVIL="${RUN_EVIL:-1}"
+EVIL_TOOL="${EVIL_TOOL:-hostapd}"
+TAKEOVER="${TAKEOVER:-0}"
 ZERO_DAY="${ZERO_DAY:-0}"
 ACTIVE_CHALLENGE="${ACTIVE_CHALLENGE:-0}"
 CHALLENGE_SSID="${CHALLENGE_SSID:-Iliadis}"
@@ -74,6 +76,24 @@ case "$RUN_EVIL" in
         ;;
 esac
 
+case "$EVIL_TOOL" in
+    hostapd|airbase)
+        ;;
+    *)
+        echo "[-] EVIL_TOOL must be hostapd or airbase."
+        exit 1
+        ;;
+esac
+
+case "$TAKEOVER" in
+    1|true|TRUE|yes|YES)
+        TAKEOVER_ENABLED=1
+        ;;
+    *)
+        TAKEOVER_ENABLED=0
+        ;;
+esac
+
 case "$ZERO_DAY" in
     1|true|TRUE|yes|YES)
         ZERO_DAY_ENABLED=1
@@ -114,6 +134,26 @@ if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
     DETECTOR_EXTRA_ARGS="--include-probe-responses"
 fi
 
+start_evil_ap() {
+    echo "[*] Starting Evil Twin AP on $EVIL with EVIL_TOOL=$EVIL_TOOL and spoofed BSSID $GOOD_BSSID..."
+    if [ "$EVIL_TOOL" = "airbase" ]; then
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_airbase.sh '$GOOD_BSSID' '$CHALLENGE_SSID'"
+    else
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+    fi
+}
+
+stop_good_ap_for_takeover() {
+    if [ "$TAKEOVER_ENABLED" -ne 1 ]; then
+        return
+    fi
+
+    echo "[*] TAKEOVER=1: stopping legitimate AP on $GOOD before starting Evil Twin..."
+    ssh "${SSH_OPTS[@]}" "root@$GOOD" \
+        "killall hostapd wpa_supplicant 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
+    sleep 2
+}
+
 NODE_LIST=("$GOOD")
 if [ "$EVIL_ENABLED" -eq 1 ]; then
     NODE_LIST+=("$EVIL")
@@ -146,7 +186,7 @@ for ((i = 0; i < ${#NODE_LIST[@]}; i++)); do
     done
 done
 
-echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED ACTIVE_CHALLENGE=$ACTIVE_CHALLENGE_ENABLED CAPTURE_SECONDS=$CAPTURE_SECONDS"
+echo "[*] Role map: GOOD=$GOOD EVIL=${EVIL:-none} DETECTOR=$USER1 USER2=${USER2:-none} RUN_EVIL=$EVIL_ENABLED EVIL_TOOL=$EVIL_TOOL TAKEOVER=$TAKEOVER_ENABLED ZERO_DAY=$ZERO_DAY_ENABLED ACTIVE_CHALLENGE=$ACTIVE_CHALLENGE_ENABLED CAPTURE_SECONDS=$CAPTURE_SECONDS"
 echo "[*] Cleanup nodes: ${CLEANUP_NODE_LIST[*]}"
 
 echo "[*] Preparing local scripts in $PROJECT_DIR..."
@@ -194,7 +234,7 @@ echo "[*] Cleaning stale processes from previous runs..."
 for NODE in "${CLEANUP_NODE_LIST[@]}"; do
     if ssh "${SSH_OPTS[@]}" "root@$NODE" \
         "pkill -f '[L]ive_Detector.py' 2>/dev/null || true; \
-         killall hostapd wpa_supplicant 2>/dev/null || true; \
+         killall hostapd airbase-ng wpa_supplicant 2>/dev/null || true; \
          ifconfig wlan0 down 2>/dev/null || true"; then
         echo "[+] Cleaned stale processes on $NODE"
     else
@@ -218,6 +258,8 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'started_at_utc=%s\n' "$STARTED_AT_UTC"
     printf 'good_node=%s\n' "$GOOD"
     printf 'evil_node=%s\n' "${EVIL:-none}"
+    printf 'evil_tool=%s\n' "$EVIL_TOOL"
+    printf 'takeover=%s\n' "$TAKEOVER_ENABLED"
     printf 'detector_node=%s\n' "$USER1"
     printf 'traffic_node=%s\n' "${USER2:-none}"
     printf 'cleanup_nodes=%s\n' "${CLEANUP_NODE_LIST[*]}"
@@ -246,7 +288,7 @@ ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
 if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
     if [ "$EVIL_ENABLED" -eq 1 ]; then
         echo "[*] ZERO_DAY=1: starting Evil Twin AP before detector observation..."
-        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+        start_evil_ap
     else
         echo "[*] ZERO_DAY=1 with RUN_EVIL=0: detector will observe good-only first contact."
     fi
@@ -299,8 +341,8 @@ if [ "$BASELINE_SECONDS" != "0" ]; then
 fi
 
 if [ "$EVIL_ENABLED" -eq 1 ]; then
-    echo "[*] Starting Evil Twin AP on $EVIL using spoofed BSSID $GOOD_BSSID..."
-    ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+    stop_good_ap_for_takeover
+    start_evil_ap
 else
     echo "[*] RUN_EVIL=0: skipping Evil AP. This is a good-only false-positive control run."
 fi

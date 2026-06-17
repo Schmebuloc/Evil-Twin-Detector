@@ -7,29 +7,29 @@ This directory is intended to be deployed as `Evil-Twin-Detector` on the NITOS g
 Current reservation roles:
 
 - Good AP: `node072`
-- Evil AP: `node086`
+- Evil AP: `node073`
 - Detector: `node088`
-- Client / traffic node: `node080` optional
+- Client / traffic node: `node069` optional
 
 Override them if your reservation uses different nodes:
 
 ```bash
-GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 Three-node run, with no client:
 
 ```bash
-GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 Good-only false-positive control, with no evil AP:
 
 ```bash
-RUN_EVIL=0 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
-Keep `EVIL=node086` in the control command if that node was used in a previous attack run. `RUN_EVIL=0` prevents the Evil AP from starting, but `master.sh` still uses the Evil node name to clean any stale `hostapd`.
+Keep `EVIL=node073` in the control command if that node was used in a previous attack run. `RUN_EVIL=0` prevents the Evil AP from starting, but `master.sh` still uses the Evil node name to clean any stale AP process.
 
 ## What The Current Version Fixes
 
@@ -41,15 +41,19 @@ Keep `EVIL=node086` in the control command if that node was used in a previous a
 - `master.sh` uses `DETECTOR_CSV_MODE=all` by default, so the CSV contains baseline packets as well as monitor-phase alerts.
 - `master.sh` can skip the traffic/client node when `USER2=` is set.
 - `master.sh` can skip the evil AP when `RUN_EVIL=0` is set for good-only false-positive control runs.
+- `master.sh` can start the Evil AP with hostapd or airbase-ng through `EVIL_TOOL=hostapd|airbase`.
+- `master.sh` can run a takeover/replacement scenario through `TAKEOVER=1`.
 - `master.sh` validates active node roles before deployment so the same node is not assigned twice.
 - `master.sh` writes `experiment_meta.txt` with node roles, BSSID, baseline, and detector settings.
 - `setup_users.sh` handles the case where `ath9k` is already loaded from a previous run.
 - `setup_good_ap.sh` and `setup_evil_ap.sh` install `hostapd` when it is missing and stop on real failures.
+- `setup_evil_airbase.sh` installs/runs `airbase-ng` for commodity-tool evaluation.
 - `init.c` uses Netlink protocol `31` and has the malformed comment fixed.
 - `recv.c` sends `BSSID`, `SEQ`, `TSF`, `LEN`, `RSSI`, `NOISE`, `RXNS`, and `IEHASH`, matching the Python parser.
 - `Live_Detector.py` groups repeated alerts, prints rolling summaries, writes CSV evidence, and reports clock-fit slope/skew metrics.
 - `analyze_detector_csv.py` summarizes detection delay, baseline false positives, event counts, RSSI, and clock evidence from `detector.csv`.
 - `evaluate_runs.py` combines saved attack/control CSVs into one report-ready evaluation table.
+- `report_detector_results.py` generates a presentation-ready Markdown report from saved CSV/meta evidence.
 - `simulate_detector_runs.py` creates deterministic offline attack/control CSVs and evaluates them when the live nodes are unavailable.
 
 ## Connect To NITOS
@@ -70,35 +74,35 @@ chmod +x *.sh
 ## Run The Full Experiment
 
 ```bash
-GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 For a three-node reservation:
 
 ```bash
-GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 For the actual zero-day first-contact scenario, start Good and Evil before detector observation and skip trusted baseline labeling:
 
 ```bash
-ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 In this mode, `detector.csv` should show candidate streams under the same BSSID. The detector can report that multiple streams exist, rank their no-baseline rogue probability, and print a top candidate. It must not claim one stream is legitimate solely because it appeared first.
 
-Optional active challenge, using node080 as the challenger:
+Optional active challenge, using node069 as the challenger:
 
 ```bash
-ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
-This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node080. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Probe Responses are excluded from beacon-stream splitting and sequence scoring, but they can contribute separate active-response diversity or response-to-stream matching evidence after conservative thresholds.
+This starts the normal zero-day setup, then runs repeated `iw scan ssid Iliadis` probes from node069. Node088 remains the passive detector, but includes `PROBE_RESP` frames in the CSV for this run. Probe Responses are excluded from beacon-stream splitting and sequence scoring, but they can contribute separate active-response diversity or response-to-stream matching evidence after conservative thresholds.
 
 For the final repeated evaluation, use a fixed three-minute detector window:
 
 ```bash
-CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 The timer starts when `Live_Detector.py` starts. After 180 seconds,
@@ -111,6 +115,63 @@ and stops. The success line becomes:
 
 Use the same `CAPTURE_SECONDS` value for every attack and control included in
 one evaluation table.
+
+## Airbase-ng Commodity Attack
+
+Use this when you want to test a different commodity Evil Twin implementation
+instead of the default hostapd attacker:
+
+```bash
+cd ~/Evil-Twin-Detector
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 CHALLENGE_ROUNDS=60 CHALLENGE_INTERVAL=0.5 ZERO_DAY=1 EVIL_TOOL=airbase EXPERIMENT_LABEL=airbase_zero_day_active GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 DETECTOR_LOG=airbase_attack_180_r1_node072_node088.log DETECTOR_CSV=airbase_attack_180_r1_node072_node088.csv DETECTOR_META=airbase_attack_180_r1_node072_node088_meta.txt CHALLENGE_LOG=airbase_attack_180_r1_node072_node088_active_challenge.log ./master.sh
+```
+
+Matching good-only control:
+
+```bash
+cd ~/Evil-Twin-Detector
+CAPTURE_SECONDS=180 ACTIVE_CHALLENGE=1 CHALLENGE_ROUNDS=60 CHALLENGE_INTERVAL=0.5 ZERO_DAY=1 RUN_EVIL=0 EVIL_TOOL=airbase EXPERIMENT_LABEL=airbase_zero_day_active_control GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 DETECTOR_LOG=airbase_control_180_r1_node072_node088.log DETECTOR_CSV=airbase_control_180_r1_node072_node088.csv DETECTOR_META=airbase_control_180_r1_node072_node088_meta.txt CHALLENGE_LOG=airbase_control_180_r1_node072_node088_active_challenge.log ./master.sh
+```
+
+Analyze:
+
+```bash
+cd ~/Evil-Twin-Detector
+python3 analyze_detector_csv.py ~/airbase_attack_180_r1_node072_node088.csv --target-bssid 7c:c3:a1:a8:1b:71 --expect-zero-day
+python3 analyze_detector_csv.py ~/airbase_control_180_r1_node072_node088.csv --target-bssid 7c:c3:a1:a8:1b:71 --expect-control
+python3 evaluate_runs.py ~/airbase_attack_180_r1_node072_node088.csv ~/airbase_control_180_r1_node072_node088.csv --target-bssid 7c:c3:a1:a8:1b:71 --markdown ~/airbase_180_r1_results.md
+```
+
+Interpret `CHECK_ZERO_DAY_CONTROL` carefully: if the control has one stream,
+`score=0.0`, no rogue candidate, and only low active-response diversity alerts,
+then it is low-level active challenge noise rather than confirmed rogue
+detection.
+
+## Takeover / Replacement Scenario
+
+Use this when the attacker knocks down the legitimate AP and only the spoofed AP
+remains. This is baseline/replacement detection, not zero-day first contact.
+
+```bash
+cd ~/Evil-Twin-Detector
+CAPTURE_SECONDS=150 BASELINE_SECONDS=35 TAKEOVER=1 ACTIVE_CHALLENGE=1 CHALLENGE_ROUNDS=60 CHALLENGE_INTERVAL=0.5 EVIL_TOOL=hostapd EXPERIMENT_LABEL=takeover_hostapd_active GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 DETECTOR_LOG=takeover_hostapd_150_r1_node072_node088.log DETECTOR_CSV=takeover_hostapd_150_r1_node072_node088.csv DETECTOR_META=takeover_hostapd_150_r1_node072_node088_meta.txt CHALLENGE_LOG=takeover_hostapd_150_r1_node072_node088_active_challenge.log ./master.sh
+```
+
+Analyze:
+
+```bash
+cd ~/Evil-Twin-Detector
+python3 analyze_detector_csv.py ~/takeover_hostapd_150_r1_node072_node088.csv --target-bssid 7c:c3:a1:a8:1b:71
+python3 evaluate_runs.py ~/takeover_hostapd_150_r1_node072_node088.csv --target-bssid 7c:c3:a1:a8:1b:71 --markdown ~/takeover_hostapd_150_r1_results.md
+```
+
+Expected result:
+
+```text
+BASELINE: alerts near 0
+MONITOR: many LIKELY_ROGUE_STREAM alerts
+PASS_ATTACK
+```
 
 ## Offline Simulation When Nodes Are Busy
 
@@ -157,19 +218,19 @@ PASS_ZERO_DAY_DETECTION
 For a good-only false-positive control:
 
 ```bash
-RUN_EVIL=0 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 Optional detector tuning:
 
 ```bash
-BASELINE_SECONDS=30 SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+BASELINE_SECONDS=30 SUMMARY_INTERVAL=15 ALERT_COOLDOWN=5 GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 For long runs where the CSV becomes too large, write only alert rows:
 
 ```bash
-DETECTOR_CSV_MODE=alerts ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+DETECTOR_CSV_MODE=alerts ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 At the end you want:
@@ -181,7 +242,7 @@ At the end you want:
 If a node is accidentally assigned twice, `master.sh` stops before deployment:
 
 ```text
-[-] Node node080 is assigned to more than one active role.
+[-] Node node069 is assigned to more than one active role.
 ```
 
 ## Watch Results
@@ -313,8 +374,8 @@ For attribution, use the stream fields in `detector.csv`: `stream_id`, `stream_r
 After pulling this version, run one attack and one control:
 
 ```bash
-ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
-RUN_EVIL=0 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2= ./master.sh
+ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
+RUN_EVIL=0 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
 For each run, analyze:
@@ -331,7 +392,7 @@ In the attack run, check whether `zero_day_candidates` includes `clock_rms`, `cl
 Run:
 
 ```bash
-ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node086 USER1=node088 USER2=node080 ./master.sh
+ACTIVE_CHALLENGE=1 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2=node069 ./master.sh
 ```
 
 Then analyze:
@@ -350,7 +411,7 @@ Expected extra evidence:
 - `zero_day_candidates` still ranks a candidate stream
 - active challenge control, `RUN_EVIL=0 ACTIVE_CHALLENGE=1 ZERO_DAY=1 ...`, should not produce `ZERO_DAY_ROGUE_CANDIDATE`
 
-If `frame_types` shows only `beacon`, node080 did not generate usable probe responses or the detector did not hear them.
+If `frame_types` shows only `beacon`, node069 did not generate usable probe responses or the detector did not hear them.
 
 If the active challenge control produces rogue candidates, do not use active challenge as primary evidence. Keep the passive zero-day attack/control pair as the main result and treat active challenge as future work.
 
@@ -391,13 +452,13 @@ ssh root@node072 "pgrep -af hostapd; iw dev; cat /sys/class/net/wlan0/address"
 Evil AP:
 
 ```bash
-ssh root@node086 "pgrep -af hostapd; iw dev; cat /root/Evil-Twin-Detector/hostapd_evil.conf"
+ssh root@node073 "pgrep -af hostapd; iw dev; cat /root/Evil-Twin-Detector/hostapd_evil.conf"
 ```
 
 Client:
 
 ```bash
-ssh root@node080 "iw dev; iw dev wlan0 link; ip a"
+ssh root@node069 "iw dev; iw dev wlan0 link; ip a"
 ```
 
 ## Troubleshooting
