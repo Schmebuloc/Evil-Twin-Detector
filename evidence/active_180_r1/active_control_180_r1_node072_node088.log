@@ -1,0 +1,45 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 7c:c3:a1:a8:1b:71
+[*] CSV evidence log: detector.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 7c:c3:a1:a8:1b:71 baseline_len=91
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=99 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=99/base=0/rssi=40.3
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=197 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=197/base=0/rssi=40.5
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=295 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=295/base=0/rssi=40.3
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=393 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=393/base=0/rssi=40.5
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=491 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=491/base=0/rssi=40.7
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=589 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=589/base=0/rssi=41.0
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=687 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=3 severity=LOW top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=687/base=0/rssi=40.0
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=785 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=785/base=0/rssi=40.8
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=883 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=883/base=0/rssi=40.5
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=981 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=981/base=0/rssi=40.7
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1079 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=1079/base=0/rssi=40.6
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1177 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=1177/base=0/rssi=40.8
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1275 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=1275/base=0/rssi=40.8
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1373 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=1373/base=0/rssi=40.7
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1470 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=1470/base=0/rssi=40.8
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1568 alerts=2 baseline_alerts=0 monitor_alerts=2 rolling_score=0 severity=OK top_events=RSSI_SWING:2 top_features=RSSI_SWING:2 streams=s0:candidate_stream/pkts=1568/base=0/rssi=40.7
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1666 alerts=4 baseline_alerts=0 monitor_alerts=4 rolling_score=0 severity=OK top_events=RSSI_SWING:4 top_features=RSSI_SWING:4 streams=s0:candidate_stream/pkts=1666/base=0/rssi=40.7
+
+[*] Detector stopped
+[final]
+[summary]
+  7c:c3:a1:a8:1b:71 phase=MONITOR packets=1755 alerts=4 baseline_alerts=0 monitor_alerts=4 rolling_score=0 severity=OK top_events=RSSI_SWING:4 top_features=RSSI_SWING:4 streams=s0:candidate_stream/pkts=1755/base=0/rssi=40.9
