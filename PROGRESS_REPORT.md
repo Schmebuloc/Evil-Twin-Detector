@@ -271,6 +271,29 @@ There is no production daemon/dashboard yet. The current implementation is a
 research prototype with scripts, CSV/log evidence, analyzers, evaluator, and a
 Markdown report generator.
 
+## Recent Engineering Update
+
+The NITOS nodes currently available for additional live runs use Ubuntu
+`5.4.0-150-generic` with wireless modules loaded from the backports `updates/`
+path. The original setup script expected stock `linux-source-5.4.0`, which made
+fresh detector setup fail on those images.
+
+`setup_users.sh` now has a backports-aware path:
+
+- detects `/root/backports-5.4.56-1`
+- injects the custom `init.c` and `recv.c` into the backports `ath9k` tree
+- applies the required `CONFIG_ATH9K_CHANNEL_CONTEXT` to
+  `CPTCFG_ATH9K_CHANNEL_CONTEXT` compatibility guard
+- builds and loads the matching `compat`, `cfg80211`, `mac80211`, `ath`,
+  `ath9k_hw`, `ath9k_common`, and `ath9k` modules
+
+A short live regression on `node089` confirmed the fix:
+
+- good-only control: 292 beacon rows, 0 alerts, 0.0% alert rate
+- hostapd zero-day attack: 584 beacon rows, 583 alerts, 99.8% alert rate
+- top rogue candidate stream: `s1`
+- primary evidence: sequence conflicts and fingerprint changes
+
 ## Current Evidence Files
 
 Committed evidence:

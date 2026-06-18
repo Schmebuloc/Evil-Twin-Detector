@@ -11,19 +11,49 @@ CHANNEL=${CHANNEL:-6}
 echo "[*] Fixing Ubuntu package manager frontend..."
 export DEBIAN_FRONTEND=noninteractive
 
-echo "[*] Downloading missing kernel source code (5.4.0)..."
+for APT_LIST in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+    if [ -f "$APT_LIST" ]; then
+        sed -i.bak "/apt.kubernetes.io/s/^/# disabled by Evil-Twin-Detector setup /" "$APT_LIST"
+    fi
+done
+
+BACKPORTS_DIR="${BACKPORTS_DIR:-/root/backports-5.4.56-1}"
+USE_BACKPORTS=0
+if [ -d "$BACKPORTS_DIR/drivers/net/wireless/ath/ath9k" ] && [ -f "/lib/modules/$(uname -r)/updates/compat/compat.ko" ]; then
+    USE_BACKPORTS=1
+fi
+
+echo "[*] Installing build prerequisites..."
 apt-get update > /dev/null 2>&1
-apt-get install -yq build-essential linux-headers-$(uname -r) linux-source-5.4.0 > /dev/null 2>&1
+if [ "$USE_BACKPORTS" -eq 1 ]; then
+    apt-get install -yq build-essential linux-headers-$(uname -r) > /dev/null 2>&1
 
-echo "[*] Extracting source code to root directory..."
-tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
+    ATH9K_DIR="$BACKPORTS_DIR/drivers/net/wireless/ath/ath9k"
+    echo "[*] Using NITOS backports wireless tree: $BACKPORTS_DIR"
+    echo "[*] Injecting custom C files into the backports ath9k tree..."
+    [ -f "$ATH9K_DIR/init.c.nitlab-orig" ] || cp "$ATH9K_DIR/init.c" "$ATH9K_DIR/init.c.nitlab-orig"
+    [ -f "$ATH9K_DIR/recv.c.nitlab-orig" ] || cp "$ATH9K_DIR/recv.c" "$ATH9K_DIR/recv.c.nitlab-orig"
+    cp /root/Evil-Twin-Detector/init.c "$ATH9K_DIR/"
+    cp /root/Evil-Twin-Detector/recv.c "$ATH9K_DIR/"
+    sed -i 's/CONFIG_ATH9K_CHANNEL_CONTEXT/CPTCFG_ATH9K_CHANNEL_CONTEXT/g' "$ATH9K_DIR/recv.c"
 
-echo "[*] Injecting custom C files into the kernel tree..."
-cp /root/Evil-Twin-Detector/init.c /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/
-cp /root/Evil-Twin-Detector/recv.c /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/
+    echo "[*] Compiling custom ath9k backports modules..."
+    make -C "$BACKPORTS_DIR" modules -j$(nproc) KCFLAGS='-Wno-error=incompatible-pointer-types'
+else
+    echo "[*] Downloading missing kernel source code (5.4.0)..."
+    apt-get install -yq build-essential linux-headers-$(uname -r) linux-source-5.4.0 > /dev/null 2>&1
 
-echo "[*] Compiling the custom ath9k driver..."
-make -C /lib/modules/$(uname -r)/build M=/root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k modules -j$(nproc)
+    echo "[*] Extracting source code to root directory..."
+    tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
+
+    ATH9K_DIR="/root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k"
+    echo "[*] Injecting custom C files into the kernel tree..."
+    cp /root/Evil-Twin-Detector/init.c "$ATH9K_DIR/"
+    cp /root/Evil-Twin-Detector/recv.c "$ATH9K_DIR/"
+
+    echo "[*] Compiling the custom ath9k driver..."
+    make -C /lib/modules/$(uname -r)/build M="$ATH9K_DIR" modules -j$(nproc)
+fi
 
 echo "[*] Tearing down default interfaces..."
 pkill -f Live_Detector.py 2>/dev/null || true
@@ -35,18 +65,32 @@ done
 ifconfig wlan0 down 2>/dev/null || true
 
 echo "[*] Unloading default ath9k driver..."
-modprobe -r ath9k 2>/dev/null || rmmod ath9k 2>/dev/null || true
-modprobe cfg80211 2>/dev/null || true
-modprobe mac80211 2>/dev/null || true
-modprobe ath 2>/dev/null || true
-modprobe ath9k_hw 2>/dev/null || true
-modprobe ath9k_common 2>/dev/null || true
+modprobe -r ath9k ath9k_common ath9k_hw ath mac80211 cfg80211 compat 2>/dev/null || true
+rmmod ath9k 2>/dev/null || true
+rmmod ath9k_common 2>/dev/null || true
+rmmod ath9k_hw 2>/dev/null || true
+rmmod ath 2>/dev/null || true
+rmmod mac80211 2>/dev/null || true
+rmmod cfg80211 2>/dev/null || true
+rmmod compat 2>/dev/null || true
 
 echo "[*] Loading custom hardware module..."
-if lsmod | grep -q '^ath9k '; then
-    echo "[!] ath9k is already loaded; continuing with the loaded driver."
+if [ "$USE_BACKPORTS" -eq 1 ]; then
+    modprobe libarc4 2>/dev/null || true
+    insmod "$BACKPORTS_DIR/compat/compat.ko"
+    insmod "$BACKPORTS_DIR/net/wireless/cfg80211.ko"
+    insmod "$BACKPORTS_DIR/net/mac80211/mac80211.ko"
+    insmod "$BACKPORTS_DIR/drivers/net/wireless/ath/ath.ko"
+    insmod "$BACKPORTS_DIR/drivers/net/wireless/ath/ath9k/ath9k_hw.ko"
+    insmod "$BACKPORTS_DIR/drivers/net/wireless/ath/ath9k/ath9k_common.ko"
+    insmod "$BACKPORTS_DIR/drivers/net/wireless/ath/ath9k/ath9k.ko"
 else
-    insmod /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
+    modprobe cfg80211 2>/dev/null || true
+    modprobe mac80211 2>/dev/null || true
+    modprobe ath 2>/dev/null || true
+    modprobe ath9k_hw 2>/dev/null || true
+    modprobe ath9k_common 2>/dev/null || true
+    insmod "$ATH9K_DIR/ath9k.ko"
 fi
 sleep 2
 

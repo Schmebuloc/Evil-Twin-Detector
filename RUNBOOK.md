@@ -479,6 +479,18 @@ ssh root@node088 "ls /lib/modules/\$(uname -r)/build"
 ssh root@node088 "ls /usr/src/linux-source-5.4.0.tar.bz2"
 ```
 
+On newer NITOS images, the active wireless stack may come from Linux wireless
+backports under `/lib/modules/$(uname -r)/updates/` instead of the stock kernel
+tree. `setup_users.sh` now detects `/root/backports-5.4.56-1` and builds the
+patched `ath9k` modules against that tree. To verify that path manually:
+
+```bash
+ssh root@node089 "modinfo ath9k | grep filename"
+ssh root@node089 "ls /root/backports-5.4.56-1/drivers/net/wireless/ath/ath9k"
+ssh root@node089 "cd /root/Evil-Twin-Detector && ./setup_users.sh 192.168.1.2 monitor"
+ssh root@node089 "dmesg | grep -E 'WIDS|Netlink' | tail -20"
+```
+
 If the detector log is empty:
 
 ```bash
