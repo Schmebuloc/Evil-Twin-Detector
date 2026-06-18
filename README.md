@@ -33,6 +33,7 @@ Override these with environment variables when running `master.sh`.
 - `report_detector_results.py`: builds a presentation-ready Markdown report on top of evaluator output.
 - `simulate_detector_runs.py`: generates deterministic offline attack/control CSVs and evaluates them when live testbed nodes are unavailable.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
+- `DEMO.md`: manual live demo script with commands, expected output, and presentation notes.
 
 ## Run From NITOS
 
