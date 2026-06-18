@@ -301,21 +301,23 @@ reproducibility. A representative live evidence set is committed under
 `evidence/active_180_r1/`, and the aggregate metrics in this report are computed
 from the expanded live NITOS evidence set.
 
-## Final Report Direction
+## Conclusion
 
-The final report should present the project as a practical WIDS confidence
-engine, not as a perfect AP identity oracle. The strongest supported claim is:
+The live NITOS experiments show that the implemented detector can identify
+Evil Twin behavior by observing low-level management-frame telemetry exported
+from the modified ath9k driver. In the main zero-day scenario, the detector does
+not rely on a previously trusted legitimate baseline. Instead, it separates the
+traffic of one claimed BSSID into candidate over-the-air streams and ranks the
+stream with the strongest suspicious evidence.
 
-```text
-The system detects duplicate AP identity behavior in a zero-day first-contact
-setting by using ath9k-exported low-level telemetry to split and rank candidate
-over-the-air streams under the same claimed BSSID.
-```
+Across the repeated live experiments, the detector consistently identified
+attack runs while keeping the clean hostapd controls free of rogue-candidate
+alerts. Additional passive-only, airbase-ng, and takeover experiments further
+support the generality of the approach beyond one specific attack script.
 
-The careful limitation statement is:
-
-```text
-The detector ranks suspicious RF streams. Direct physical AP attribution requires
-external deployment context, such as sensor position, controlled testbed roles,
+The main limitation is that the detector performs stream-level attribution, not
+cryptographic AP authentication. It can report that a claimed BSSID is behaving
+like multiple inconsistent RF streams and identify the strongest rogue candidate
+among them. Direct physical attribution to a specific device still requires
+external deployment context, such as controlled testbed roles, sensor placement,
 or additional localization evidence.
-```
