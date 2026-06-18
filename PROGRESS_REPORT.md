@@ -1,6 +1,6 @@
 # Evil Twin Detector Progress Report
 
-Date: 2026-06-17
+Date: 2026-06-18
 
 ## Project Scope
 
@@ -79,9 +79,9 @@ active zero-day hostapd attack/control pairs on NITOS.
 Setup:
 
 - Good AP: `node072`
-- Evil AP: `node073` or earlier reserved evil node for r1
+- Evil AP: controlled NITOS attack node (`node073` in the later runs)
 - Detector: `node088`
-- Active challenger: `node069`
+- Active challenger: `node069` in the later runs
 - Mode: `ZERO_DAY=1 ACTIVE_CHALLENGE=1 CAPTURE_SECONDS=180`
 
 Aggregate result:
@@ -231,7 +231,7 @@ Interpretation:
 
 ## What These Results Prove
 
-The live NITOS evidence supports three useful claims:
+The live NITOS evidence supports four useful claims:
 
 1. **Zero-day duplicate identity detection.** When good and evil APs are already
    present before observation, the detector can split the claimed BSSID into
@@ -273,7 +273,7 @@ Markdown report generator.
 
 ## Recent Engineering Update
 
-The NITOS nodes currently available for additional live runs use Ubuntu
+The later NITOS nodes used for final validation run Ubuntu
 `5.4.0-150-generic` with wireless modules loaded from the backports `updates/`
 path. The original setup script expected stock `linux-source-5.4.0`, which made
 fresh detector setup fail on those images.
@@ -294,51 +294,14 @@ A short live regression on `node089` confirmed the fix:
 - top rogue candidate stream: `s1`
 - primary evidence: sequence conflicts and fingerprint changes
 
-## Current Evidence Files
+## Evidence Record
 
-Committed evidence:
+The project keeps raw CSV/log/meta files and generated Markdown summaries for
+reproducibility. A representative live evidence set is committed under
+`evidence/active_180_r1/`, and the aggregate metrics in this report are computed
+from the expanded live NITOS evidence set.
 
-- `evidence/active_180_r1/`
-
-Additional live evidence on `nitlab3`:
-
-- `~/active_180_r1_r2_r3_results.md`
-- `~/evil_twin_live_evidence_report.md`
-- `~/airbase_180_r1_results.md`
-- `~/airbase_180_r1_r2_results.md`
-- `~/passive_180_r1_results.md`
-- `~/takeover_hostapd_150_r1_results.md`
-- `~/expanded_live_evidence_results.md`
-- `~/expanded_zero_day_live_evidence_report.md`
-- `~/airbase_attack_180_r1_node072_node088*`
-- `~/airbase_attack_180_r2_node072_node088*`
-- `~/airbase_control_180_r1_node072_node088*`
-- `~/airbase_control_180_r2_node072_node088*`
-- `~/passive_attack_180_r1_node072_node088*`
-- `~/passive_control_180_r1_node072_node088*`
-- `~/takeover_hostapd_150_r1_node072_node088*`
-
-## Recommended Next Steps
-
-1. Save the new live evidence under `evidence/` if repository size is acceptable.
-   - At minimum, commit Markdown summaries and SHA256 checksums.
-   - Commit raw CSV/log files only when they are needed for reproducibility and
-     size remains manageable.
-
-2. Use the zero-day hostapd 3-pair aggregate as the cleanest repeated main
-   final-report evidence.
-   - It is the cleanest repeated result: 100% detection and 0% false positives.
-
-3. Present passive-only, airbase-ng, and takeover as strengthening extensions.
-   - passive-only: confirms the core WIDS claim without active probes.
-   - airbase-ng: commodity attacker diversity.
-   - takeover: baseline/replacement scenario when the real AP is knocked down.
-
-4. Keep active challenge as secondary evidence.
-   - It can support attribution when it matches the suspicious stream.
-   - It can be neutral without invalidating the passive detector.
-
-## Report Direction
+## Final Report Direction
 
 The final report should present the project as a practical WIDS confidence
 engine, not as a perfect AP identity oracle. The strongest supported claim is:
