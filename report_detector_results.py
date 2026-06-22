@@ -161,7 +161,7 @@ def narrative_conclusion(results):
         "as a stream-level WIDS confidence engine: it detects that a claimed BSSID is "
         "being transmitted by inconsistent over-the-air streams, ranks the suspicious "
         "candidate stream, and uses active probing as supporting evidence when it "
-        "matches that candidate. It does not claim magical physical-node attribution "
+        "matches that candidate. It does not claim direct physical-node attribution "
         "from RF observations alone."
     )
 
