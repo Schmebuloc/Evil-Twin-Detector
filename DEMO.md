@@ -1,270 +1,303 @@
-# Manual Live Demo Guide
+# Live Zero-Day Demo Guide
 
-This file is a step-by-step live demonstration script for the Evil Twin
-Detector. It is intentionally separate from the automated evaluation scripts:
-the goal is to show the tool being assembled manually, one layer at a time.
+This guide is the presentation-ready live demonstration for the Evil Twin
+Detector. It uses a paired control and attack run so the result does not rely
+on a single noisy terminal observation.
 
-The demo should show three things clearly:
+The demo proves three points:
 
-1. The detector depends on the modified `ath9k` driver, not on pre-recorded CSVs.
-2. A clean Good-AP-only control stays quiet.
-3. A zero-day Evil Twin with the same SSID/BSSID produces duplicate stream
-   evidence and a ranked rogue candidate.
+1. The detector receives live ath9k telemetry through Netlink, not a
+   pre-recorded CSV.
+2. A Good-AP-only control remains one stream with no rogue candidate.
+3. A simultaneous first-contact Evil Twin produces duplicate-stream evidence
+   and a ranked zero-day rogue candidate.
 
-## Demo Roles
-
-Use the currently reserved NITOS nodes:
+## Scenario
 
 | Role | Node |
 | --- | --- |
-| Good AP | `node069` |
-| Evil AP | `node086` |
-| Detector | `node089` |
+| Good AP | `node084` |
+| Evil AP | `node069` |
+| Detector | `node073` |
 | SSID | `Iliadis` |
 | Channel | `6` |
 
-If the reservation changes, update only these node names in the commands.
+The core claim is zero-day first-contact detection: the detector has no trusted
+historical baseline when the Good and Evil AP begin transmitting.
 
-## 0. Connect And Update
+Do not use `node075` as the Evil AP for this topology. It was not audible at
+`node073`. Do not use `node088`, which refused SSH, or `node063`, which had no
+usable wireless interface.
 
-Run from your local machine:
+## What Happens During A Run
 
-```bash
-ssh -i ~/.ssh/id_rsa efiliadis@nitlab3.inf.uth.gr
-```
+`master.sh` performs the experiment setup automatically:
 
-Then on `nitlab3`:
+1. Clears stale hostapd and detector processes.
+2. Copies the project files to the experiment nodes.
+3. Builds and loads the modified ath9k backports module on `node073`.
+4. Places `node073` in monitor mode on channel 6.
+5. Starts the Good AP and, for the attack, the Evil AP.
+6. Starts `Live_Detector.py` in zero-day mode for a fixed capture window.
+7. Produces `detector.csv`, `detector.log`, and `experiment_meta.txt` on the
+   detector node.
+
+The modified ath9k receive path exports Beacon and optional Probe Response
+telemetry, including BSSID, sequence number, TSF, receive timestamp, RSSI,
+frame type, transmitter address, and beacon fingerprint fields. The Python
+detector receives this telemetry through Netlink, groups it into candidate RF
+streams, and writes evidence to CSV.
+
+## Before The Presentation
+
+On `nitlab3`:
 
 ```bash
 cd ~/Evil-Twin-Detector
-git pull --ff-only origin main
+git status --short --branch
+git log --oneline -3
 chmod +x *.sh
 ```
 
-Presentation note:
+If GitHub authentication is available and the repository needs updating:
+
+```bash
+cd ~/Evil-Twin-Detector
+GIT_SSL_NO_VERIFY=true git pull --ff-only origin main
+```
+
+Create a unique evidence directory for this presentation run:
+
+```bash
+cd ~/Evil-Twin-Detector
+
+export EVIDENCE="$HOME/final_live_demo_$(date +%Y%m%d_%H%M%S)_node084_node069_node073"
+printf '%s\n' "$EVIDENCE" > ~/.evil_twin_demo_evidence
+mkdir -p "$EVIDENCE"
+
+echo "Evidence directory: $EVIDENCE"
+```
+
+## Terminal Layout
+
+Use two terminals connected to `nitlab3`.
+
+- Terminal A runs `master.sh`, saves evidence, and produces reports.
+- Terminal B shows the detector log while the experiment is running.
+
+In Terminal B, run this once and leave it open for both runs:
+
+```bash
+ssh root@node073 "sudo tail -n 0 -F /root/Evil-Twin-Detector/detector.log"
+```
+
+`-n 0` avoids displaying stale lines, while `-F` follows the log if it is
+recreated. Pressing `Ctrl+C` in Terminal B stops only the log view, not the
+detector.
+
+## 1. Clean Control
+
+In Terminal A, run a Good-AP-only capture:
+
+```bash
+cd ~/Evil-Twin-Detector
+
+CAPTURE_SECONDS=60 RUN_EVIL=0 ZERO_DAY=1 \
+GOOD=node084 EVIL=node069 USER1=node073 USER2= \
+./master.sh
+```
+
+Presentation script:
 
 ```text
-We run from the NITOS gateway and control the wireless nodes over SSH.
-The repository contains both automated evaluation scripts and manual demo
-commands. For the demo, we set up every role explicitly.
+We begin with the control. The detector is fully active and receives live
+ath9k telemetry, but only the Good AP is transmitting. A correct detector
+should keep this BSSID as one stable candidate stream and should not rank a
+zero-day rogue candidate.
 ```
 
-## 1. Clean Previous State
+In Terminal B, show the `[summary]` lines. A few `RSSI_SWING` observations can
+occur in normal RF conditions, but they are low-level evidence only. The
+important control result is one stream, score zero, and no
+`ZERO_DAY_ROGUE_CANDIDATE`.
+
+Save and analyze the control immediately before the next run overwrites the
+detector files:
 
 ```bash
-ssh root@node069 "killall hostapd wpa_supplicant 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
-ssh root@node086 "killall hostapd wpa_supplicant 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
-ssh root@node089 "pkill -f Live_Detector.py 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
+cd ~/Evil-Twin-Detector
+EVIDENCE="$(cat ~/.evil_twin_demo_evidence)"
+
+GOOD_BSSID=$(ssh root@node073 "awk -F= '/^good_bssid=/{print \$2}' /root/Evil-Twin-Detector/experiment_meta.txt")
+
+ssh root@node073 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid $GOOD_BSSID"
+
+scp root@node073:/root/Evil-Twin-Detector/detector.csv "$EVIDENCE/control.csv"
+scp root@node073:/root/Evil-Twin-Detector/detector.log "$EVIDENCE/control.log"
+scp root@node073:/root/Evil-Twin-Detector/experiment_meta.txt "$EVIDENCE/control_meta.txt"
 ```
 
-## 2. Arm The Detector Node
+## 2. Simultaneous Zero-Day Evil Twin Attack
 
-Copy the driver patch files and detector code:
+Keep Terminal B open. In Terminal A, run the attack:
 
 ```bash
-ssh root@node089 "mkdir -p /root/Evil-Twin-Detector"
-scp setup_users.sh init.c recv.c Live_Detector.py analyze_detector_csv.py root@node089:/root/Evil-Twin-Detector/
+cd ~/Evil-Twin-Detector
+
+CAPTURE_SECONDS=60 ZERO_DAY=1 \
+GOOD=node084 EVIL=node069 USER1=node073 USER2= \
+./master.sh
 ```
 
-Compile/load the modified `ath9k` driver and put the interface in monitor mode:
+The Good and Evil AP are started before the detector observation begins. This
+is the first-contact condition: the detector does not have a trusted baseline
+for either observed stream.
 
-```bash
-ssh root@node089 "chmod +x /root/Evil-Twin-Detector/setup_users.sh && cd /root/Evil-Twin-Detector && ./setup_users.sh 192.168.1.2 monitor"
-```
-
-Check that the detector node is ready:
-
-```bash
-ssh root@node089 "iw dev wlan0 info"
-ssh root@node089 "dmesg | grep -E 'WIDS|Netlink' | tail -20"
-```
-
-Expected signs:
+Presentation script:
 
 ```text
-type monitor
-channel 6
-WIDS: Netlink Bridge Online
+Only one experimental condition changed: the Evil AP is now transmitting in
+parallel with the Good AP. The detector does not know the physical attacker
+node. It looks for inconsistent over-the-air streams under one claimed AP
+identity.
 ```
 
-Presentation note:
+In Terminal B, point out lines similar to:
 
 ```text
-This is the important ath9k part. We are not sniffing only in user space.
-The modified driver extracts beacon telemetry in kernel space and sends it
-to the Python detector through Netlink.
+[HIGH  ] ... event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE ...
+[summary]
+  ... streams=s0:candidate_stream/...;s1:candidate_stream/...
 ```
 
-## 3. Start The Good AP
+Explain that `s0` and `s1` are internal stream identifiers, not physical node
+names. The evidence is the combination of persistent sequence conflicts,
+beacon fingerprint changes, timing behavior, and optional RSSI variation.
+
+Save and analyze the attack:
 
 ```bash
-ssh root@node069 "mkdir -p /root/Evil-Twin-Detector"
-scp setup_good_ap.sh root@node069:/root/Evil-Twin-Detector/
-ssh root@node069 "chmod +x /root/Evil-Twin-Detector/setup_good_ap.sh && cd /root/Evil-Twin-Detector && ./setup_good_ap.sh"
+cd ~/Evil-Twin-Detector
+EVIDENCE="$(cat ~/.evil_twin_demo_evidence)"
+
+GOOD_BSSID=$(ssh root@node073 "awk -F= '/^good_bssid=/{print \$2}' /root/Evil-Twin-Detector/experiment_meta.txt")
+
+ssh root@node073 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py detector.csv --target-bssid $GOOD_BSSID"
+
+scp root@node073:/root/Evil-Twin-Detector/detector.csv "$EVIDENCE/attack.csv"
+scp root@node073:/root/Evil-Twin-Detector/detector.log "$EVIDENCE/attack.log"
+scp root@node073:/root/Evil-Twin-Detector/experiment_meta.txt "$EVIDENCE/attack_meta.txt"
 ```
 
-Save the legitimate AP BSSID:
+## 3. Evaluate The Paired Runs
+
+Run the per-file analyzers:
 
 ```bash
-GOOD_BSSID=$(ssh root@node069 "cat /sys/class/net/wlan0/address")
-echo "$GOOD_BSSID"
+cd ~/Evil-Twin-Detector
+EVIDENCE="$(cat ~/.evil_twin_demo_evidence)"
+GOOD_BSSID=$(awk -F= '/^good_bssid=/{print $2}' "$EVIDENCE/attack_meta.txt")
+
+python3 analyze_detector_csv.py "$EVIDENCE/control.csv" --target-bssid "$GOOD_BSSID" --expect-control
+python3 analyze_detector_csv.py "$EVIDENCE/attack.csv" --target-bssid "$GOOD_BSSID" --expect-zero-day
 ```
 
-## 4. Control Demo: Good AP Only
-
-Run a short no-baseline control capture:
+Create the aggregate table and presentation report:
 
 ```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && rm -f demo_control_30.csv demo_control_30.log && timeout 30 python3 -u Live_Detector.py --zero-day --target-bssid '$GOOD_BSSID' --csv demo_control_30.csv --csv-mode all --summary-interval 10 --alert-cooldown 3 > demo_control_30.log 2>&1"
+cd ~/Evil-Twin-Detector
+EVIDENCE="$(cat ~/.evil_twin_demo_evidence)"
+
+python3 evaluate_runs.py \
+  presentation_attack="$EVIDENCE/attack.csv" \
+  presentation_control="$EVIDENCE/control.csv" \
+  --meta "$EVIDENCE/attack.csv=$EVIDENCE/attack_meta.txt" \
+  --meta "$EVIDENCE/control.csv=$EVIDENCE/control_meta.txt" \
+  --markdown "$EVIDENCE/results.md"
+
+python3 report_detector_results.py \
+  presentation_attack="$EVIDENCE/attack.csv" \
+  presentation_control="$EVIDENCE/control.csv" \
+  --meta "$EVIDENCE/attack.csv=$EVIDENCE/attack_meta.txt" \
+  --meta "$EVIDENCE/control.csv=$EVIDENCE/control_meta.txt" \
+  --markdown "$EVIDENCE/presentation_report.md"
+
+less "$EVIDENCE/presentation_report.md"
 ```
 
-Inspect the detector log:
-
-```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && tail -80 demo_control_30.log"
-```
-
-Analyze the CSV:
-
-```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py demo_control_30.csv --expect-control"
-```
-
-Expected interpretation:
+Expected comparison:
 
 ```text
-Good-only control:
-- one stable beacon stream
-- zero or near-zero alerts
-- no zero-day rogue candidate
+Control: one candidate stream, score 0, no rogue candidate.
+Attack: two candidate streams, sequence/fingerprint evidence, and
+ZERO_DAY_ROGUE_CANDIDATE or PASS_ZERO_DAY_DETECTION.
 ```
 
-Presentation note:
+## 4. Publish Only The Final Report
 
-```text
-This proves the detector is not simply alarming because it sees beacons.
-In the clean case, the same BSSID behaves as one consistent stream.
-```
-
-## 5. Start The Evil Twin AP
-
-Keep the Good AP running. Start a second AP that spoofs the same BSSID:
+Keep the raw CSV, log, and metadata files in the local evidence directory.
+Commit only the compact Markdown report to the repository:
 
 ```bash
-ssh root@node086 "mkdir -p /root/Evil-Twin-Detector"
-scp setup_evil_ap.sh root@node086:/root/Evil-Twin-Detector/
-ssh root@node086 "chmod +x /root/Evil-Twin-Detector/setup_evil_ap.sh && cd /root/Evil-Twin-Detector && ./setup_evil_ap.sh '$GOOD_BSSID'"
+cd ~/Evil-Twin-Detector
+EVIDENCE="$(cat ~/.evil_twin_demo_evidence)"
+DEMO_NAME="$(basename "$EVIDENCE")"
+DEST="evidence/$DEMO_NAME"
+
+mkdir -p "$DEST"
+cp "$EVIDENCE/presentation_report.md" "$DEST/presentation_report.md"
+
+git add "$DEST/presentation_report.md"
+git diff --cached --name-only
+git commit -m "Add final presentation demo report"
+GIT_SSL_NO_VERIFY=true git -c credential.helper=cache push origin main
 ```
 
-Presentation note:
+GitHub will ask for a username and a Personal Access Token when no cached
+credential is available. Do not use a normal GitHub password and do not put a
+token in the repository or in a command history.
+
+## How To Explain The Live Alerts
+
+An example event is:
 
 ```text
-Now the attacker uses the same SSID and BSSID as the legitimate AP.
-The detector is not given a trusted baseline. This is the zero-day
-first-contact scenario: both AP identities are already present when we observe.
+[HIGH  ] <bssid> score=75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=30 dseq=-26 dtsf=56011 len=91->91
 ```
 
-## 6. Attack Demo: Duplicate AP Identity
+- `HIGH` is the severity of this observation, not the final experiment verdict.
+- `score` is a heuristic evidence score, not a calibrated attack probability.
+- `repeats` groups repeated events to avoid terminal flooding.
+- `dseq` is the sequence-number delta; a negative value indicates reversal.
+- `dtsf` is the TSF delta in microseconds.
 
-Run a second 30-second capture:
+Key events:
 
-```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && rm -f demo_attack_30.csv demo_attack_30.log && timeout 30 python3 -u Live_Detector.py --zero-day --target-bssid '$GOOD_BSSID' --csv demo_attack_30.csv --csv-mode all --summary-interval 10 --alert-cooldown 3 > demo_attack_30.log 2>&1"
-```
+- `SEQ_REPLAY_OR_REVERSAL`: sequence ordering is inconsistent.
+- `SEQ_LARGE_JUMP`: unusually large sequence jump.
+- `IE_HASH_CHANGE` or `IE_LEN_CHANGE`: beacon fingerprint inconsistency.
+- `RSSI_SWING`: supporting RF variation only; it can occur in controls.
+- `NEW_BEACON_STREAM`: a new stream hypothesis was opened.
+- `ZERO_DAY_ROGUE_CANDIDATE`: the top ranked stream exceeded the zero-day
+  candidate threshold.
 
-Inspect the live-style detector log:
+The summary includes `rolling_score`, top events, and all current streams. A
+final verdict requires persistent evidence, not a single RSSI or timing alert.
 
-```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && tail -120 demo_attack_30.log"
-```
+## Presentation Claims And Limits
 
-Analyze the CSV:
-
-```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py demo_attack_30.csv --expect-zero-day"
-```
-
-Expected interpretation:
+Use this wording:
 
 ```text
-Attack:
-- high alert rate
-- two candidate streams for the same BSSID
-- ZERO_DAY_ROGUE_CANDIDATE evidence
-- sequence_conflicts and fingerprint_changes
-- ranked top rogue candidate stream, usually s0 or s1
+The detector identifies suspicious duplicate AP behavior and ranks the
+strongest rogue candidate RF stream without requiring a historical trusted
+baseline.
 ```
 
-Example result from the live demo regression:
+Do not claim direct physical attacker attribution. `s0` and `s1` identify
+observed streams, not physical devices. In a real deployment, mapping a stream
+to a device would require trusted inventory, extra sensors, or additional
+identity evidence.
 
-```text
-rows: 585
-alerts: 585
-alert_rate: 100.0%
-top rogue candidate: s0
-reasons: sequence_conflicts, fingerprint_changes
-detection_delay_s: first_alert=0.000
-```
-
-Presentation note:
-
-```text
-The detector does not claim to know the physical node identity directly.
-It says: this claimed BSSID has inconsistent over-the-air behavior, and this
-candidate stream is the strongest rogue candidate. In the lab metadata, we know
-which NITOS node generated that stream.
-```
-
-## 7. Show The Control-vs-Attack Contrast
-
-Run both analyzers again back-to-back:
-
-```bash
-ssh root@node089 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py demo_control_30.csv --expect-control"
-ssh root@node089 "cd /root/Evil-Twin-Detector && python3 analyze_detector_csv.py demo_attack_30.csv --expect-zero-day"
-```
-
-Summary to say out loud:
-
-```text
-Control: one AP, one stable stream, no rogue candidate.
-Attack: same BSSID from two APs, stream split, sequence conflicts,
-fingerprint changes, and a ranked zero-day rogue candidate.
-```
-
-## 8. Cleanup
-
-```bash
-ssh root@node069 "killall hostapd 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
-ssh root@node086 "killall hostapd 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
-ssh root@node089 "pkill -f Live_Detector.py 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
-```
-
-## Key Talking Points
-
-- The project modifies `ath9k` receive-path code to expose low-level beacon
-  telemetry.
-- Kernel-to-user communication uses Netlink.
-- The detector works passively; active challenge is optional secondary evidence.
-- In zero-day mode, the detector does not assume a trusted baseline.
-- It splits duplicate claimed BSSID behavior into candidate streams.
-- Evidence comes from sequence behavior, beacon fingerprint consistency, timing,
-  and clock metrics.
-- The output is best described as a practical WIDS assistant or confidence
-  engine, not a perfect physical AP attribution system.
-
-## What To Avoid Claiming
-
-Avoid saying:
-
-```text
-The tool always knows exactly which physical AP is evil.
-```
-
-Say instead:
-
-```text
-The tool detects suspicious duplicate AP behavior and ranks the strongest rogue
-candidate stream. In the controlled NITOS experiment, the node mapping tells us
-which physical AP produced that stream.
-```
+The active probe challenge is optional supporting evidence. The core project
+result is passive zero-day stream-level detection.
