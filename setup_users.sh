@@ -40,6 +40,10 @@ if [ "$USE_BACKPORTS" -eq 1 ]; then
     echo "[*] Compiling custom ath9k backports modules..."
     make -C "$BACKPORTS_DIR" modules -j$(nproc) KCFLAGS='-Wno-error=incompatible-pointer-types'
 else
+    case "$(uname -r)" in
+        5.4.*) ;;
+        *) echo "[-] Kernel $(uname -r): init.c/recv.c are written for 5.4 ath9k. Use a 5.4 kernel or the backports-5.4.56-1 tree."; exit 1 ;;
+    esac
     echo "[*] Downloading missing kernel source code (5.4.0)..."
     apt-get install -yq build-essential linux-headers-$(uname -r) linux-source-5.4.0 > /dev/null 2>&1
 

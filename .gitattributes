@@ -1,0 +1,4 @@
+# these files run on Linux testbed nodes
+*.sh text eol=lf
+*.py text eol=lf
+*.c text eol=lf

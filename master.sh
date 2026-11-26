@@ -23,12 +23,19 @@ CHALLENGE_ROUNDS="${CHALLENGE_ROUNDS:-20}"
 CHALLENGE_INTERVAL="${CHALLENGE_INTERVAL:-1}"
 CHALLENGE_LOG="${CHALLENGE_LOG:-active_challenge.log}"
 CAPTURE_SECONDS="${CAPTURE_SECONDS:-0}"
+START_ORDER="${START_ORDER:-good_first}" # good_first | evil_first | simultaneous (ZERO_DAY=1 only)
 EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_NAME="$(basename "$PROJECT_DIR")"
+# The setup_*.sh scripts hardcode /root/Evil-Twin-Detector, so the remote folder name must not follow the local clone's name.
+PROJECT_NAME="Evil-Twin-Detector"
 REMOTE_DIR="/root/$PROJECT_NAME"
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
+# Extra ssh/scp options, e.g. SSH_EXTRA="-J user@gateway -i ~/.ssh/id_rsa" for w-iLab.t (see prep_wilab1.sh).
+if [ -n "${SSH_EXTRA:-}" ]; then
+    read -ra _extra <<< "$SSH_EXTRA"
+    SSH_OPTS+=("${_extra[@]}")
+fi
 STARTED_AT_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 DETECTOR_STARTED_AT_EPOCH=0
 
@@ -85,6 +92,15 @@ case "$EVIL_TOOL" in
         ;;
 esac
 
+case "$START_ORDER" in
+    good_first|evil_first|simultaneous)
+        ;;
+    *)
+        echo "[-] START_ORDER must be good_first, evil_first, or simultaneous."
+        exit 1
+        ;;
+esac
+
 case "$TAKEOVER" in
     1|true|TRUE|yes|YES)
         TAKEOVER_ENABLED=1
@@ -118,6 +134,11 @@ case "$ACTIVE_CHALLENGE" in
         ACTIVE_CHALLENGE_ENABLED=0
         ;;
 esac
+
+if [ "$START_ORDER" != "good_first" ] && [ "$ZERO_DAY_ENABLED" -ne 1 ]; then
+    echo "[-] START_ORDER=$START_ORDER needs ZERO_DAY=1 (the baseline mode needs the good AP first)."
+    exit 1
+fi
 
 if [ -z "$GOOD" ] || [ -z "$USER1" ] || { [ "$EVIL_ENABLED" -eq 1 ] && [ -z "$EVIL" ]; }; then
     echo "[-] Missing required node role. Need GOOD, USER1, and EVIL unless RUN_EVIL=0."
@@ -201,6 +222,9 @@ trap cleanup_package EXIT
 mkdir -p "$PACKAGE_DIR"
 tar -C "$PROJECT_DIR" \
     --exclude='./.git' \
+    --exclude='./.claude-flow' \
+    --exclude='*.p12' \
+    --exclude='*.pem' \
     --exclude='./__pycache__' \
     --exclude='./*.pyc' \
     --exclude='./*.log' \
@@ -271,6 +295,7 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'challenge_rounds=%s\n' "$CHALLENGE_ROUNDS"
     printf 'challenge_interval=%s\n' "$CHALLENGE_INTERVAL"
     printf 'capture_seconds=%s\n' "$CAPTURE_SECONDS"
+    printf 'start_order=%s\n' "$START_ORDER"
     printf 'good_bssid=%s\n' "$GOOD_BSSID"
     printf 'baseline_seconds=%s\n' "$BASELINE_SECONDS"
     printf 'detector_csv=%s\n' "$DETECTOR_CSV"
@@ -282,16 +307,39 @@ echo "[*] Writing experiment metadata on $USER1..."
 echo "[*] Compiling custom driver and arming Detector Node ($USER1) in monitor mode..."
 ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.2 monitor"
 
-echo "[*] Starting Legitimate AP on $GOOD..."
-ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
+start_good_ap() {
+    echo "[*] Starting Legitimate AP on $GOOD..."
+    ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
+}
+
+if [ "$ZERO_DAY_ENABLED" -eq 1 ] && [ "$EVIL_ENABLED" -eq 1 ]; then
+    echo "[*] ZERO_DAY=1: START_ORDER=$START_ORDER"
+    case "$START_ORDER" in
+        evil_first)
+            start_evil_ap
+            start_good_ap
+            ;;
+        simultaneous)
+            # ponytail: both setup scripts take a few seconds, so this is "within about a second", not exact
+            start_good_ap &
+            good_pid=$!
+            start_evil_ap &
+            evil_pid=$!
+            wait "$good_pid" "$evil_pid"
+            ;;
+        *)
+            start_good_ap
+            start_evil_ap
+            ;;
+    esac
+elif [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
+    start_good_ap
+    echo "[*] ZERO_DAY=1 with RUN_EVIL=0: detector will observe good-only first contact."
+else
+    start_good_ap
+fi
 
 if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
-    if [ "$EVIL_ENABLED" -eq 1 ]; then
-        echo "[*] ZERO_DAY=1: starting Evil Twin AP before detector observation..."
-        start_evil_ap
-    else
-        echo "[*] ZERO_DAY=1 with RUN_EVIL=0: detector will observe good-only first contact."
-    fi
 
     echo "[*] ZERO_DAY=1: starting live detector after APs are already present..."
     DETECTOR_STARTED_AT_EPOCH="$(date +%s)"
