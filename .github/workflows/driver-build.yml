@@ -1,0 +1,35 @@
+name: driver-build
+
+# Compiles the patched ath9k driver the same way the non-backports branch of
+# setup_users.sh does. A pass means it builds, not that it works on real hardware.
+
+on:
+  push:
+    paths: [init.c, recv.c, setup_users.sh, .github/workflows/driver-build.yml]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ath9k-linux-5_4:
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ath9k with the patched init.c and recv.c
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -yq build-essential linux-headers-generic linux-source-5.4.0
+          KDIR=$(ls -d /lib/modules/5.4.0-*-generic/build | sort -V | tail -1)
+          echo "Building against $KDIR"
+          tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
+          ATH9K_DIR=/root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k
+          cp init.c recv.c "$ATH9K_DIR/"
+          make -C "$KDIR" M="$ATH9K_DIR" modules -j"$(nproc)"
+          ls -l "$ATH9K_DIR/ath9k.ko"
