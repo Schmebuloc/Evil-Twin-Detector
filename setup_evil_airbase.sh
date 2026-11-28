@@ -5,6 +5,7 @@ EVIL_BSSID=${1:-7c:c3:a1:a8:0b:60}
 SSID=${2:-Iliadis}
 CHANNEL=${CHANNEL:-6}
 LOG_PATH=${LOG_PATH:-/root/Evil-Twin-Detector/airbase_evil.log}
+WIFI_IFACE="${WIFI_IFACE:-wlan0}"
 export DEBIAN_FRONTEND=noninteractive
 
 if ! command -v airbase-ng >/dev/null 2>&1; then
@@ -16,21 +17,21 @@ fi
 echo "[*] Tearing down interfaces..."
 killall airbase-ng hostapd wpa_supplicant 2>/dev/null || true
 rfkill unblock all 2>/dev/null || true
-ifconfig wlan0 down || true
+ifconfig "$WIFI_IFACE" down || true
 
 echo "[*] Resetting kernel drivers..."
 rmmod ath9k 2>/dev/null || true
 modprobe ath9k
 sleep 2
 
-echo "[*] Switching wlan0 to monitor mode for airbase-ng..."
-ifconfig wlan0 down || true
-iw dev wlan0 set type monitor 2>/dev/null || true
-ifconfig wlan0 up
-iw dev wlan0 set channel "$CHANNEL" 2>/dev/null || true
+echo "[*] Switching $WIFI_IFACE to monitor mode for airbase-ng..."
+ifconfig "$WIFI_IFACE" down || true
+iw dev "$WIFI_IFACE" set type monitor 2>/dev/null || true
+ifconfig "$WIFI_IFACE" up
+iw dev "$WIFI_IFACE" set channel "$CHANNEL" 2>/dev/null || true
 
 echo "[*] Starting airbase-ng Evil Twin as $EVIL_BSSID / SSID $SSID on channel $CHANNEL..."
-nohup airbase-ng -a "$EVIL_BSSID" --essid "$SSID" -c "$CHANNEL" wlan0 > "$LOG_PATH" 2>&1 < /dev/null &
+nohup airbase-ng -a "$EVIL_BSSID" --essid "$SSID" -c "$CHANNEL" "$WIFI_IFACE" > "$LOG_PATH" 2>&1 < /dev/null &
 sleep 3
 
 if pgrep -af airbase-ng >/dev/null; then

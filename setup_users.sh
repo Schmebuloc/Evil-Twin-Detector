@@ -8,6 +8,7 @@ fi
 MODE=${2:-station}
 CHANNEL=${CHANNEL:-6}
 
+WIFI_IFACE="${WIFI_IFACE:-wlan0}"
 echo "[*] Fixing Ubuntu package manager frontend..."
 export DEBIAN_FRONTEND=noninteractive
 
@@ -66,7 +67,7 @@ rfkill unblock all 2>/dev/null || true
 for IFACE in $(iw dev 2>/dev/null | awk '/Interface/ {print $2}'); do
     ip link set "$IFACE" down 2>/dev/null || true
 done
-ifconfig wlan0 down 2>/dev/null || true
+ifconfig "$WIFI_IFACE" down 2>/dev/null || true
 
 echo "[*] Unloading default ath9k driver..."
 modprobe -r ath9k ath9k_common ath9k_hw ath mac80211 cfg80211 compat 2>/dev/null || true
@@ -100,17 +101,17 @@ sleep 2
 
 if [ "$MODE" = "monitor" ]; then
     echo "[*] Setting detector node to passive monitor mode on channel $CHANNEL..."
-    ifconfig wlan0 down || true
-    iw dev wlan0 set type monitor
-    ifconfig wlan0 up
-    iw dev wlan0 set channel "$CHANNEL"
+    ifconfig "$WIFI_IFACE" down || true
+    iw dev "$WIFI_IFACE" set type monitor
+    ifconfig "$WIFI_IFACE" up
+    iw dev "$WIFI_IFACE" set channel "$CHANNEL"
     echo "[+] Detector armed in monitor mode."
 elif [ "$MODE" = "station" ]; then
     echo "[*] Connecting to target AP with IP $TARGET_IP..."
-    ifconfig wlan0 down || true
-    iw dev wlan0 set type managed 2>/dev/null || true
-    ifconfig wlan0 $TARGET_IP up
-    iw dev wlan0 connect "Iliadis"
+    ifconfig "$WIFI_IFACE" down || true
+    iw dev "$WIFI_IFACE" set type managed 2>/dev/null || true
+    ifconfig "$WIFI_IFACE" $TARGET_IP up
+    iw dev "$WIFI_IFACE" connect "Iliadis"
     echo "[+] Node armed and connected."
 else
     echo "[-] Unknown mode: $MODE (expected station or monitor)"

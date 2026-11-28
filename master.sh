@@ -24,6 +24,7 @@ CHALLENGE_INTERVAL="${CHALLENGE_INTERVAL:-1}"
 CHALLENGE_LOG="${CHALLENGE_LOG:-active_challenge.log}"
 CAPTURE_SECONDS="${CAPTURE_SECONDS:-0}"
 START_ORDER="${START_ORDER:-good_first}" # good_first | evil_first | simultaneous (ZERO_DAY=1 only)
+WIFI_IFACE="${WIFI_IFACE:-wlan0}" # name of the ath9k interface on every node; R2lab calls it "atheros"
 EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -101,6 +102,13 @@ case "$START_ORDER" in
         ;;
 esac
 
+case "$WIFI_IFACE" in
+    ''|*[!A-Za-z0-9_.-]*)
+        echo "[-] WIFI_IFACE must be a plain interface name such as wlan0 or atheros."
+        exit 1
+        ;;
+esac
+
 case "$TAKEOVER" in
     1|true|TRUE|yes|YES)
         TAKEOVER_ENABLED=1
@@ -158,9 +166,9 @@ fi
 start_evil_ap() {
     echo "[*] Starting Evil Twin AP on $EVIL with EVIL_TOOL=$EVIL_TOOL and spoofed BSSID $GOOD_BSSID..."
     if [ "$EVIL_TOOL" = "airbase" ]; then
-        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_airbase.sh '$GOOD_BSSID' '$CHALLENGE_SSID'"
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_evil_airbase.sh '$GOOD_BSSID' '$CHALLENGE_SSID'"
     else
-        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && ./setup_evil_ap.sh '$GOOD_BSSID'"
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_evil_ap.sh '$GOOD_BSSID'"
     fi
 }
 
@@ -171,7 +179,7 @@ stop_good_ap_for_takeover() {
 
     echo "[*] TAKEOVER=1: stopping legitimate AP on $GOOD before starting Evil Twin..."
     ssh "${SSH_OPTS[@]}" "root@$GOOD" \
-        "killall hostapd wpa_supplicant 2>/dev/null || true; ifconfig wlan0 down 2>/dev/null || true"
+        "killall hostapd wpa_supplicant 2>/dev/null || true; ifconfig $WIFI_IFACE down 2>/dev/null || true"
     sleep 2
 }
 
@@ -259,7 +267,7 @@ for NODE in "${CLEANUP_NODE_LIST[@]}"; do
     if ssh "${SSH_OPTS[@]}" "root@$NODE" \
         "pkill -f '[L]ive_Detector.py' 2>/dev/null || true; \
          killall hostapd airbase-ng wpa_supplicant 2>/dev/null || true; \
-         ifconfig wlan0 down 2>/dev/null || true"; then
+         ifconfig $WIFI_IFACE down 2>/dev/null || true"; then
         echo "[+] Cleaned stale processes on $NODE"
     else
         echo "[!] Cleanup skipped or failed on $NODE"
@@ -268,13 +276,13 @@ done
 echo "[+] Stale hostapd/detector processes cleared."
 
 echo "[*] Reading legitimate AP hardware BSSID from $GOOD..."
-GOOD_BSSID="$(ssh "${SSH_OPTS[@]}" "root@$GOOD" "cat /sys/class/net/wlan0/address" || true)"
+GOOD_BSSID="$(ssh "${SSH_OPTS[@]}" "root@$GOOD" "modprobe ath9k 2>/dev/null; sleep 2; cat /sys/class/net/$WIFI_IFACE/address" || true)"
 if [ -z "$GOOD_BSSID" ]; then
-    GOOD_BSSID="7c:c3:a1:a8:0b:60"
-    echo "[!] Could not read BSSID from $GOOD. Falling back to $GOOD_BSSID."
-else
-    echo "[+] Legitimate AP BSSID will be $GOOD_BSSID"
+    # A guessed BSSID would not match the real AP, so the "evil twin" would not be a twin.
+    echo "[-] Could not read the BSSID of $WIFI_IFACE on $GOOD. Check WIFI_IFACE."
+    exit 1
 fi
+echo "[+] Legitimate AP BSSID will be $GOOD_BSSID"
 
 echo "[*] Writing experiment metadata on $USER1..."
 {
@@ -305,11 +313,11 @@ echo "[*] Writing experiment metadata on $USER1..."
 } | ssh "${SSH_OPTS[@]}" "root@$USER1" "cat > '$REMOTE_DIR/$DETECTOR_META'"
 
 echo "[*] Compiling custom driver and arming Detector Node ($USER1) in monitor mode..."
-ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.2 monitor"
+ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.2 monitor"
 
 start_good_ap() {
     echo "[*] Starting Legitimate AP on $GOOD..."
-    ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && ./setup_good_ap.sh"
+    ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_good_ap.sh"
 }
 
 if [ "$ZERO_DAY_ENABLED" -eq 1 ] && [ "$EVIL_ENABLED" -eq 1 ]; then
@@ -349,10 +357,10 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
 
     if [ -n "$USER2" ]; then
         echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
-        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.3 station"
         if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
             echo "[*] ACTIVE_CHALLENGE=1: running probe challenge from $USER2..."
-            ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
+            ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' IFACE='$WIFI_IFACE' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
         fi
     else
         echo "[*] No traffic generator node set; skipping client setup."
@@ -397,10 +405,10 @@ fi
 
 if [ -n "$USER2" ]; then
     echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
-    ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && ./setup_users.sh 192.168.1.3 station"
+    ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.3 station"
     if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
         echo "[*] ACTIVE_CHALLENGE=1: running probe challenge from $USER2..."
-        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
+        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' IFACE='$WIFI_IFACE' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
     fi
 else
     echo "[*] No traffic generator node set; skipping client setup."
