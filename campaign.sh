@@ -17,6 +17,7 @@ LONG_CONTROLS="${LONG_CONTROLS:-3}"         # long good-AP-only runs
 SHORT_SECONDS="${SHORT_SECONDS:-180}"
 LONG_SECONDS="${LONG_SECONDS:-2700}"
 OVERHEAD_SECONDS="${OVERHEAD_SECONDS:-180}" # setup + driver build per run (guess: check runs.tsv after the first runs)
+LABEL_TAIL_SECONDS="${LABEL_TAIL_SECONDS:-15}" # evil AP off at the end of attack runs, for ground truth (label_runs.py)
 MAX_MINUTES="${MAX_MINUTES:-0}"             # do not start a run that would end after this budget; 0 = no limit
 MAX_FAILURES="${MAX_FAILURES:-3}"           # stop after this many failures in a row
 SEED="${SEED:-$RANDOM}"                     # only used when the schedule is first created
@@ -25,7 +26,7 @@ DRY_RUN="${DRY_RUN:-0}"
 case "$NAME" in
     ''|*[!A-Za-z0-9_-]*) echo "[-] Campaign name may only contain letters, digits, _ and -."; exit 1 ;;
 esac
-for VAR in REPEATS CONTROLS LONG_CONTROLS SHORT_SECONDS LONG_SECONDS OVERHEAD_SECONDS MAX_MINUTES MAX_FAILURES SEED; do
+for VAR in REPEATS CONTROLS LONG_CONTROLS SHORT_SECONDS LONG_SECONDS OVERHEAD_SECONDS LABEL_TAIL_SECONDS MAX_MINUTES MAX_FAILURES SEED; do
     case "${!VAR}" in
         ''|*[!0-9]*) echo "[-] $VAR must be a non-negative integer."; exit 1 ;;
     esac
@@ -114,7 +115,7 @@ for ROW in "${PENDING[@]}"; do
     STATUS=ok
     USER2="" ZERO_DAY=1 TAKEOVER=0 ACTIVE_CHALLENGE=0 \
         RUN_EVIL="$RUN_EVIL_FLAG" START_ORDER="$ORDER" EVIL_TOOL="$TOOL" CAPTURE_SECONDS="$SECS" \
-        EXPERIMENT_LABEL="${NAME}_${KIND}" \
+        EXPERIMENT_LABEL="${NAME}_${KIND}" LABEL_TAIL_SECONDS="$LABEL_TAIL_SECONDS" \
         DETECTOR_LOG="$TAG.log" DETECTOR_CSV="$TAG.csv" DETECTOR_META="$TAG.meta.txt" \
         bash "$DIR/master.sh" < /dev/null 2>&1 | tee "$RUN_DIR/master.log" || STATUS=failed
 

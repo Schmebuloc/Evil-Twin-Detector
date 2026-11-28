@@ -27,6 +27,9 @@ START_ORDER="${START_ORDER:-good_first}" # good_first | evil_first | simultaneou
 WIFI_IFACE="${WIFI_IFACE:-wlan0}" # name of the ath9k interface on every node; R2lab calls it "atheros"
 EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-hostapd_evil_twin}"
 
+# After a timed capture, stop the Evil Twin and keep recording this long: the stream that disappears was the evil one.
+LABEL_TAIL_SECONDS="${LABEL_TAIL_SECONDS:-0}"
+
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The setup_*.sh scripts hardcode /root/Evil-Twin-Detector, so the remote folder name must not follow the local clone's name.
 PROJECT_NAME="Evil-Twin-Detector"
@@ -59,6 +62,16 @@ finish_timed_capture() {
     if [ "$remaining" -gt 0 ]; then
         echo "[*] Fixed capture window: waiting ${remaining}s (${CAPTURE_SECONDS}s total)..."
         sleep "$remaining"
+    fi
+
+    if [ "$LABEL_TAIL_SECONDS" -gt 0 ] && [ "$EVIL_ENABLED" -eq 1 ]; then
+        echo "[*] Ground truth: stopping the Evil Twin, then recording ${LABEL_TAIL_SECONDS}s more..."
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" \
+            "killall hostapd airbase-ng 2>/dev/null || true; sleep 1; ! pgrep -x hostapd && ! pgrep -x airbase-ng" \
+            || { echo '[-] Evil Twin is still running; this run cannot be labelled.'; exit 1; }
+        # Timestamp from the detector node, the same clock as the CSV wall_time column.
+        ssh "${SSH_OPTS[@]}" "root@$USER1" "echo evil_stopped_at=\$(date +%s.%N) >> '$REMOTE_DIR/$DETECTOR_META'"
+        sleep "$LABEL_TAIL_SECONDS"
     fi
 
     echo "[*] Fixed capture window complete; stopping detector cleanly..."
@@ -101,6 +114,17 @@ case "$START_ORDER" in
         exit 1
         ;;
 esac
+
+case "$LABEL_TAIL_SECONDS" in
+    ''|*[!0-9]*)
+        echo "[-] LABEL_TAIL_SECONDS must be a non-negative integer."
+        exit 1
+        ;;
+esac
+if [ "$LABEL_TAIL_SECONDS" -gt 0 ] && { [ "$CAPTURE_SECONDS" -eq 0 ] || [[ "$TAKEOVER" =~ ^(1|true|TRUE|yes|YES)$ ]]; }; then
+    echo "[-] LABEL_TAIL_SECONDS needs a timed capture (CAPTURE_SECONDS>0) and TAKEOVER=0."
+    exit 1
+fi
 
 case "$WIFI_IFACE" in
     ''|*[!A-Za-z0-9_.-]*)

@@ -4,6 +4,27 @@ Practical Evil Twin detection assistant for an ath9k-based NITOS testbed experim
 
 The project monitors beacon telemetry exported from a modified `ath9k` driver through Netlink and detects suspicious behavior when a legitimate AP and evil AP broadcast under the same SSID/BSSID.
 
+## Known Limitations
+
+Found in November 2026 by replaying the June recordings and reading the code.
+
+- **The detector shows that two transmitters share one identity. It does not reliably show which one is the
+  rogue.** Each beacon's sequence number is compared with the previous beacon from either radio, so the
+  `ZERO_DAY=1` ranking depends on the sequence counters. In the June attack recording, changing only the counters
+  made it rank the other radio first (the one taken to be the legitimate AP); with a large counter gap both
+  radios tied on score. Reproduce:
+
+  ```bash
+  python3 replay_counter_order.py evidence/active_180_r1/active_attack_180_r1_node072_node088.csv
+  ```
+
+- **`TSF` is the detector's receive timestamp, not the timestamp inside the beacon.** `recv.c` exports
+  `rx_status->mactime`. The timing and clock features (`TSF_JUMP`, `TSF_RX_JITTER`, `TSF_JITTER_VARIANCE`,
+  `CLOCK_FIT_RESIDUAL`, `CLOCK_SKEW_SHIFT`, `clock_skew_outlier` and the `clock_*` fields) therefore describe
+  reception timing at the detector. They are not access point clock fingerprints.
+- **The IE hash differed on every beacon** in the June `active_180_r1` attack and control recordings, so a hash
+  change on its own did not distinguish the radios there.
+
 ## Node Roles
 
 Current four-node reservation layout:
@@ -32,6 +53,10 @@ Override these with environment variables when running `master.sh`.
 - `evaluate_runs.py`: combines multiple saved experiment CSV/meta files into one report-ready evaluation table.
 - `report_detector_results.py`: builds a presentation-ready Markdown report on top of evaluator output.
 - `simulate_detector_runs.py`: generates deterministic offline attack/control CSVs and evaluates them when live testbed nodes are unavailable.
+- `campaign.sh`: runs many zero-day attack and control runs in block-randomized order; resumable. `DRY_RUN=1 ./campaign.sh` shows the plan.
+- `label_runs.py`: scores a campaign against ground truth (`python3 label_runs.py campaigns/campaign_a`).
+- `replay_counter_order.py`: replays a recorded CSV through the detector with altered sequence counters.
+- `prep_wilab1.sh`: one-time node preparation for the w-iLab.1 testbed.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 - `DEMO.md`: manual live demo script with commands, expected output, and presentation notes.
 
@@ -76,7 +101,11 @@ Run the actual zero-day first-contact experiment, where Good and Evil are both a
 ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 ```
 
-In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly.
+In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly, and the top candidate is not a reliable identification of the rogue AP (see [Known Limitations](#known-limitations)). A passing verdict means the attack was noticed.
+
+To measure identification, set `LABEL_TAIL_SECONDS` on a timed attack run (`campaign.sh` uses 15). After the capture, `master.sh` stops the Evil AP while the detector keeps recording, and writes `evil_stopped_at` to the metadata. The stream that disappears was the Evil AP. Score runs with `label_runs.py`, which ignores alerts raised after the stop. This labelling has been tested offline only, not yet on real hardware.
+
+The scripts default to the interface name `wlan0`. Set `WIFI_IFACE` if the ath9k card has another name on every node.
 
 For a successful zero-day attack run, the analyzer should report only `MONITOR` rows, multiple `candidate_stream` IDs, `ZERO_DAY_ROGUE_CANDIDATE` evidence, a ranked `zero_day_candidates` line, per-stream `clock_rms` / `clock_skew` values, and a `PASS_ZERO_DAY_DETECTION` verdict after repeated evaluation.
 
@@ -305,8 +334,8 @@ LIKELY_ROGUE_STREAM
 ZERO_DAY_ROGUE_CANDIDATE
 ```
 
-Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, transmitter address, beacon capability bits, beacon interval, IE counts, vendor IE counts, RSN/HT flags, RSSI swings, TSF/RX-time jitter, clock-fit residuals, clock-skew shifts, and IE hash changes add extra confidence.
+Repeated sequence jumps/reversals for the same BSSID indicate that two different radios are interleaving beacon streams under the same claimed AP identity. When the upgraded driver telemetry is present, transmitter address, beacon capability bits, beacon interval, IE counts, vendor IE counts, RSN/HT flags and RSSI swings can add evidence. The timing, clock and IE-hash outputs are also recorded, but see [Known Limitations](#known-limitations) before relying on them.
 
 The rolling score is now a fused confidence score. It combines recent packet scores, alert density, critical sequence evidence, and feature diversity, instead of simply summing repeated alerts.
 
-The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate. The fields `stream_clock_rms_us`, `stream_clock_skew_ppm`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons` provide the probabilistic no-baseline ranking.
+The detector also tracks beacon streams inside a claimed BSSID. In baseline-assisted evaluation mode, a stream seen during baseline is labeled `baseline_like`, and a new monitor-phase stream can become `likely_rogue`. In `ZERO_DAY=1` mode, streams are labeled as first-contact candidates instead, because no stream is trusted as legitimate. The fields `stream_clock_rms_us`, `stream_clock_skew_ppm`, `stream_rogue_rank`, `stream_rogue_score`, and `stream_rogue_reasons` record the heuristic no-baseline ranking. It is not a probability, and it does not establish which stream is legitimate.
