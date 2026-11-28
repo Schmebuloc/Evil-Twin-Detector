@@ -16,6 +16,17 @@ jobs:
   ath9k-linux-5_4:
     runs-on: ubuntu-latest
     container: ubuntu:20.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kernel: newest
+            headers: linux-headers-generic
+            source: linux-source-5.4.0
+          # The kernel on R2lab's u20.04-quectel image.
+          - kernel: 5.4.0-73
+            headers: linux-headers-5.4.0-73-generic
+            source: linux-source-5.4.0=5.4.0-73.82
     steps:
       - uses: actions/checkout@v4
 
@@ -25,7 +36,7 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -yq build-essential linux-headers-generic linux-source-5.4.0
+          apt-get install -yq build-essential ${{ matrix.headers }} ${{ matrix.source }}
           KDIR=$(ls -d /lib/modules/5.4.0-*-generic/build | sort -V | tail -1)
           echo "Building against $KDIR"
           tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
