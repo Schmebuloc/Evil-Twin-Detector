@@ -46,7 +46,14 @@ else
         *) echo "[-] Kernel $(uname -r): init.c/recv.c are written for 5.4 ath9k. Use a 5.4 kernel or the backports-5.4.56-1 tree."; exit 1 ;;
     esac
     echo "[*] Downloading missing kernel source code (5.4.0)..."
-    apt-get install -yq build-essential linux-headers-$(uname -r) linux-source-5.4.0 > /dev/null 2>&1
+    apt-get install -yq build-essential linux-headers-$(uname -r) > /dev/null 2>&1
+    # The source should match the running kernel: only ath9k.ko is replaced, and it has to load next to the
+    # stock ath9k_hw and ath9k_common modules.
+    KVER="$(dpkg-query -W -f='${Version}' "linux-headers-$(uname -r)")"
+    if ! apt-get install -yq --allow-downgrades "linux-source-5.4.0=$KVER" > /dev/null 2>&1; then
+        echo "[!] linux-source-5.4.0=$KVER is not available; using the newest 5.4 source instead."
+        apt-get install -yq linux-source-5.4.0 > /dev/null 2>&1
+    fi
 
     echo "[*] Extracting source code to root directory..."
     tar -xjf /usr/src/linux-source-5.4.0.tar.bz2 -C /root/
