@@ -105,6 +105,9 @@ def parse_payload(data):
             "RSN": ("rsn", 10),
             "HTCAP": ("ht_cap", 10),
             "HTINFO": ("ht_info", 10),
+            "BTS": ("beacon_ts", 10),  # timestamp written by the sending AP (TSF above is our receive time)
+            "RATE": ("hw_rate", 10),  # ath9k hardware rate code
+            "RETRY": ("retry", 10),  # 802.11 retry bit
         }
         for field_name, (sample_name, base) in optional_ints.items():
             if field_name in fields:
@@ -691,6 +694,10 @@ def open_csv(path):
             "alerts",
             "baseline_alerts",
             "monitor_alerts",
+            # Newer columns go at the end so older column positions do not move.
+            "beacon_ts",
+            "hw_rate",
+            "retry",
         ],
     )
     if handle.tell() == 0:
@@ -1116,6 +1123,9 @@ def write_csv_row(
             "alerts": state["alerts"],
             "baseline_alerts": state["baseline_alerts"],
             "monitor_alerts": state["monitor_alerts"],
+            "beacon_ts": sample.get("beacon_ts"),
+            "hw_rate": sample.get("hw_rate"),
+            "retry": sample.get("retry"),
         }
     )
 
@@ -1161,6 +1171,9 @@ def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, event
             "alerts": state["alerts"] if state else 0,
             "baseline_alerts": state["baseline_alerts"] if state else 0,
             "monitor_alerts": state["monitor_alerts"] if state else 0,
+            "beacon_ts": sample.get("beacon_ts"),
+            "hw_rate": sample.get("hw_rate"),
+            "retry": sample.get("retry"),
         }
     )
 
