@@ -301,7 +301,9 @@ done
 echo "[+] Stale hostapd/detector processes cleared."
 
 echo "[*] Reading legitimate AP hardware BSSID from $GOOD..."
-GOOD_BSSID="$(ssh "${SSH_OPTS[@]}" "root@$GOOD" "modprobe ath9k 2>/dev/null; sleep 2; cat /sys/class/net/$WIFI_IFACE/address" || true)"
+# Read the card's permanent address: a node that served as Evil Twin keeps the copied address on its interface
+# until the driver is reloaded.
+GOOD_BSSID="$(ssh "${SSH_OPTS[@]}" "root@$GOOD" "modprobe ath9k 2>/dev/null; sleep 2; cat /sys/class/net/$WIFI_IFACE/phy80211/macaddress" || true)"
 if [ -z "$GOOD_BSSID" ]; then
     # A guessed BSSID would not match the real AP, so the "evil twin" would not be a twin.
     echo "[-] Could not read the BSSID of $WIFI_IFACE on $GOOD. Check WIFI_IFACE."
@@ -343,6 +345,13 @@ ssh "${SSH_OPTS[@]}" "root@$USER1" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE'
 start_good_ap() {
     echo "[*] Starting Legitimate AP on $GOOD..."
     ssh "${SSH_OPTS[@]}" "root@$GOOD" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_good_ap.sh"
+    # Both APs must share one address, otherwise this is not an Evil Twin run.
+    local actual
+    actual="$(ssh "${SSH_OPTS[@]}" "root@$GOOD" "cat /sys/class/net/$WIFI_IFACE/address" || true)"
+    if [ "$actual" != "$GOOD_BSSID" ]; then
+        echo "[-] The legitimate AP is using ${actual:-an unknown address}, not $GOOD_BSSID. Stopping."
+        exit 1
+    fi
 }
 
 if [ "$ZERO_DAY_ENABLED" -eq 1 ] && [ "$EVIL_ENABLED" -eq 1 ]; then
@@ -358,7 +367,9 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ] && [ "$EVIL_ENABLED" -eq 1 ]; then
             good_pid=$!
             start_evil_ap &
             evil_pid=$!
-            wait "$good_pid" "$evil_pid"
+            # One wait each: "wait a b" would report only b and hide a failed legitimate AP.
+            wait "$good_pid"
+            wait "$evil_pid"
             ;;
         *)
             start_good_ap
