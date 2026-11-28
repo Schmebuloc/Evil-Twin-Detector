@@ -4,3 +4,4 @@ Token.txt
 *.p12
 *.pem
 .claude-flow/
+campaigns/
