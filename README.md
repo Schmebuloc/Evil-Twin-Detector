@@ -23,7 +23,17 @@ Found in November 2026 by replaying the June recordings and reading the code.
   `CLOCK_FIT_RESIDUAL`, `CLOCK_SKEW_SHIFT`, `clock_skew_outlier` and the `clock_*` fields) therefore describe
   reception timing at the detector. They are not access point clock fingerprints.
 - **The IE hash differed on every beacon** in the June `active_180_r1` attack and control recordings, so a hash
-  change on its own did not distinguish the radios there.
+  change on its own did not distinguish the radios there. The driver included the frame checksum in the parsed
+  bytes; it now leaves it out. The fix has not yet been verified on hardware.
+
+## Probing and Transmitter Profiles
+
+With `ACTIVE_CHALLENGE=1` a fourth node (`USER2`) probes for the network name, for any network and for a made-up
+name. For campaigns set `PROBER=<node>`. The driver also records probe requests, the transmitter's own beacon
+timestamp, the receive rate code and the retry flag. `python3 probe_profile.py detector.csv <bssid>` tells
+transmitters apart by their clocks and reports uptime, timing noise, signal strength and how often and how
+quickly each answered. It describes the transmitters; it does not decide which one is the rogue. Tested with
+synthetic data only.
 
 ## Node Roles
 
@@ -56,6 +66,7 @@ Override these with environment variables when running `master.sh`.
 - `campaign.sh`: runs many zero-day attack and control runs in block-randomized order; resumable. `DRY_RUN=1 ./campaign.sh` shows the plan.
 - `label_runs.py`: scores a campaign against ground truth (`python3 label_runs.py campaigns/campaign_a`).
 - `replay_counter_order.py`: replays a recorded CSV through the detector with altered sequence counters.
+- `probe_profile.py`: per-transmitter profile of one run (clocks, timing, probe answers).
 - `prep_wilab1.sh`: one-time node preparation for the w-iLab.1 testbed.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 - `DEMO.md`: manual live demo script with commands, expected output, and presentation notes.

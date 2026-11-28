@@ -238,6 +238,8 @@ def load_run(label, csv_path, meta_path, args):
             bssid = (row.get("bssid") or "").lower()
             if target and bssid != target:
                 continue
+            if row.get("frame_type") == "probe_req":  # client frames, only used by probe_profile.py
+                continue
             bssid_counts[bssid] += 1
             phase = row.get("phase") or "UNKNOWN"
             add_row(buckets[phase], row, args.verdict_score)

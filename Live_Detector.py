@@ -117,6 +117,8 @@ def parse_payload(data):
         sample["ta"] = normalize_bssid(fields["TA"]) if fields.get("TA") else None
         sample["frame_type"] = fields.get("FTYPE", "BEACON").lower()
         sample["ie_hash"] = fields.get("IEHASH")
+        sample["ra"] = normalize_bssid(fields["RA"]) if fields.get("RA") else None
+        sample["ssid_hex"] = fields.get("SSID")
         return sample
     except ValueError:
         return None
@@ -698,6 +700,8 @@ def open_csv(path):
             "beacon_ts",
             "hw_rate",
             "retry",
+            "ra",
+            "ssid_hex",
         ],
     )
     if handle.tell() == 0:
@@ -1126,8 +1130,18 @@ def write_csv_row(
             "beacon_ts": sample.get("beacon_ts"),
             "hw_rate": sample.get("hw_rate"),
             "retry": sample.get("retry"),
+            "ra": sample.get("ra"),
+            "ssid_hex": sample.get("ssid_hex"),
         }
     )
+
+
+def write_probe_request_csv_row(writer, now, sample):
+    """Requests come from clients, not from the monitored AP: record them, never score them."""
+    row = {"wall_time": "{:.6f}".format(now), "frame_type": "probe_req"}
+    for name in ("bssid", "seq", "tsf", "frame_len", "rssi", "noise", "rx_ns", "ta", "hw_rate", "retry", "ra", "ssid_hex"):
+        row[name] = sample.get(name)
+    writer.writerow(row)
 
 
 def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, events, score, metrics):
@@ -1174,6 +1188,8 @@ def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, event
             "beacon_ts": sample.get("beacon_ts"),
             "hw_rate": sample.get("hw_rate"),
             "retry": sample.get("retry"),
+            "ra": sample.get("ra"),
+            "ssid_hex": sample.get("ssid_hex"),
         }
     )
 
@@ -1220,6 +1236,11 @@ def detect(args):
         while True:
             sample = parse_payload(sock.recv(65535))
             if not sample:
+                continue
+            if sample.get("frame_type") == "probe_req":
+                if csv_writer and args.include_probe_responses:
+                    write_probe_request_csv_row(csv_writer, time.time(), sample)
+                    csv_handle.flush()
                 continue
             if not should_process_frame(sample, args):
                 continue

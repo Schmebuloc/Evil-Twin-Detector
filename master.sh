@@ -381,9 +381,11 @@ if [ "$ZERO_DAY_ENABLED" -eq 1 ]; then
     ssh "${SSH_OPTS[@]}" "root@$USER1" "pgrep -af '[L]ive_Detector.py' >/dev/null && echo '[+] Live detector is running.' || { echo '[-] Live detector did not start.'; tail -20 '$REMOTE_DIR/$DETECTOR_LOG'; exit 1; }"
 
     if [ -n "$USER2" ]; then
-        echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
-        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.3 station"
-        if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+        # A prober only scans: it needs no custom driver and must not associate with either AP.
+        if [ "$ACTIVE_CHALLENGE_ENABLED" -ne 1 ]; then
+            echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
+            ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.3 station"
+        else
             echo "[*] ACTIVE_CHALLENGE=1: running probe challenge from $USER2..."
             ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' IFACE='$WIFI_IFACE' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
         fi
@@ -429,9 +431,11 @@ else
 fi
 
 if [ -n "$USER2" ]; then
-    echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
-    ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.3 station"
-    if [ "$ACTIVE_CHALLENGE_ENABLED" -eq 1 ]; then
+    # A prober only scans: it needs no custom driver and must not associate with either AP.
+    if [ "$ACTIVE_CHALLENGE_ENABLED" -ne 1 ]; then
+        echo "[*] Compiling driver and arming Traffic Generator Node ($USER2) -> IP: 192.168.1.3..."
+        ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_users.sh 192.168.1.3 station"
+    else
         echo "[*] ACTIVE_CHALLENGE=1: running probe challenge from $USER2..."
         ssh "${SSH_OPTS[@]}" "root@$USER2" "cd '$REMOTE_DIR' && LOG_PATH='$CHALLENGE_LOG' IFACE='$WIFI_IFACE' ./active_probe_challenge.sh '$CHALLENGE_SSID' '$CHALLENGE_ROUNDS' '$CHALLENGE_INTERVAL'"
     fi

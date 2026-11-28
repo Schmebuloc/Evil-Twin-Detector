@@ -17,6 +17,7 @@ LONG_CONTROLS="${LONG_CONTROLS:-3}"         # long good-AP-only runs
 SHORT_SECONDS="${SHORT_SECONDS:-180}"
 LONG_SECONDS="${LONG_SECONDS:-2700}"
 OVERHEAD_SECONDS="${OVERHEAD_SECONDS:-180}" # setup + driver build per run (guess: check runs.tsv after the first runs)
+PROBER="${PROBER:-}"                         # optional 4th node that probes both APs during every run
 LABEL_TAIL_SECONDS="${LABEL_TAIL_SECONDS:-15}" # evil AP off at the end of attack runs, for ground truth (label_runs.py)
 MAX_MINUTES="${MAX_MINUTES:-0}"             # do not start a run that would end after this budget; 0 = no limit
 MAX_FAILURES="${MAX_FAILURES:-3}"           # stop after this many failures in a row
@@ -113,7 +114,7 @@ for ROW in "${PENDING[@]}"; do
     echo "[*] === $ID $KIND order=$ORDER tool=$TOOL capture=${SECS}s ==="
 
     STATUS=ok
-    USER2="" ZERO_DAY=1 TAKEOVER=0 ACTIVE_CHALLENGE=0 \
+    USER2="$PROBER" ZERO_DAY=1 TAKEOVER=0 ACTIVE_CHALLENGE="$([ -n "$PROBER" ] && echo 1 || echo 0)" \
         RUN_EVIL="$RUN_EVIL_FLAG" START_ORDER="$ORDER" EVIL_TOOL="$TOOL" CAPTURE_SECONDS="$SECS" \
         EXPERIMENT_LABEL="${NAME}_${KIND}" LABEL_TAIL_SECONDS="$LABEL_TAIL_SECONDS" \
         DETECTOR_LOG="$TAG.log" DETECTOR_CSV="$TAG.csv" DETECTOR_META="$TAG.meta.txt" \

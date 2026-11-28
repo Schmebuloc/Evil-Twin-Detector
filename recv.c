@@ -137,7 +137,8 @@ static void send_telemetry_to_python(u64 hw_tsf, u16 seq_num, u8 *bssid,
 				     u64 rx_ns, u32 ie_hash, u8 *ta,
 				     struct wids_beacon_fp *fp,
 				     const char *frame_type,
-				     u64 beacon_ts, u8 hw_rate, bool retry)
+				     u64 beacon_ts, u8 hw_rate, bool retry,
+				     u8 *ra, const u8 *ssid, int ssid_len)
 {
     struct sk_buff *skb_out;
     struct nlmsghdr *nlh;
@@ -149,12 +150,13 @@ static void send_telemetry_to_python(u64 hw_tsf, u16 seq_num, u8 *bssid,
     snprintf(msg_payload, sizeof(msg_payload),
 	     "BSSID:%pM,TA:%pM,FTYPE:%s,SEQ:%u,TSF:%llu,LEN:%u,RSSI:%d,NOISE:%d,"
 	     "RXNS:%llu,IEHASH:%08x,CAP:%04x,BI:%u,IECOUNT:%u,VENDORIES:%u,"
-	     "RSN:%u,HTCAP:%u,HTINFO:%u,BTS:%llu,RATE:%u,RETRY:%u",
+	     "RSN:%u,HTCAP:%u,HTINFO:%u,BTS:%llu,RATE:%u,RETRY:%u,RA:%pM,SSID:%*phN",
 	     bssid, ta, frame_type, seq_num, (unsigned long long)hw_tsf,
 	     frame_len, rssi, noise, (unsigned long long)rx_ns, ie_hash, fp->capability,
 	     fp->beacon_interval, fp->ie_count, fp->vendor_ie_count,
 	     fp->has_rsn, fp->has_ht_cap, fp->has_ht_info,
-	     (unsigned long long)beacon_ts, hw_rate, retry);
+	     (unsigned long long)beacon_ts, hw_rate, retry,
+	     ra, ssid_len, ssid);
     msg_size = strlen(msg_payload) + 1;
 
     skb_out = nlmsg_new(msg_size, 0);
@@ -1006,28 +1008,48 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 	ath9k_process_tsf(rx_stats, rx_status, tsf);
 	/* --- WIDS EVIL TWIN HOOK START --- */
 	if (ieee80211_is_beacon(hdr->frame_control) ||
-	    ieee80211_is_probe_resp(hdr->frame_control)) {
+	    ieee80211_is_probe_resp(hdr->frame_control) ||
+	    ieee80211_is_probe_req(hdr->frame_control)) {
 		u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
 		struct wids_beacon_fp fp;
 		bool is_probe_resp = ieee80211_is_probe_resp(hdr->frame_control);
-		const char *frame_type = is_probe_resp ? "PROBE_RESP" : "BEACON";
+		bool is_probe_req = ieee80211_is_probe_req(hdr->frame_control);
+		const char *frame_type = is_probe_req ? "PROBE_REQ" :
+					 is_probe_resp ? "PROBE_RESP" : "BEACON";
 		const struct ieee80211_mgmt *mgmt = (const void *)hdr;
+		const u8 *frame = (const u8 *)hdr;
+		/* rs_datalen includes the frame checksum (RX_INCLUDES_FCS),
+		 * which differs on every frame, so keep it out of the parsing.
+		 */
+		u16 body_len = rx_stats->rs_datalen > FCS_LEN ?
+			       rx_stats->rs_datalen - FCS_LEN : 0;
+		u16 ssid_at = is_probe_req ? sizeof(struct ieee80211_hdr_3addr) :
+			      offsetof(struct ieee80211_mgmt, u.beacon.variable);
+		int ssid_len = 0;
 		u64 beacon_ts = 0;
 
-		wids_extract_beacon_fp(hdr, rx_stats->rs_datalen,
-				       is_probe_resp, &fp);
+		if (is_probe_req)
+			memset(&fp, 0, sizeof(fp));
+		else
+			wids_extract_beacon_fp(hdr, body_len, is_probe_resp, &fp);
+		/* The SSID is the first element (id 0) of all three frame types. */
+		if (body_len >= ssid_at + 2 && frame[ssid_at] == WLAN_EID_SSID &&
+		    frame[ssid_at + 1] <= IEEE80211_MAX_SSID_LEN &&
+		    ssid_at + 2 + frame[ssid_at + 1] <= body_len)
+			ssid_len = frame[ssid_at + 1];
 		/* Timestamp written by the transmitting AP (its TSF, in us).
-		 * Same offset in beacons and probe responses; 0 if too short.
+		 * Same offset in beacons and probe responses; 0 if absent.
 		 */
-		if (rx_stats->rs_datalen >=
-		    offsetof(struct ieee80211_mgmt, u.beacon.variable))
+		if (!is_probe_req &&
+		    body_len >= offsetof(struct ieee80211_mgmt, u.beacon.variable))
 			beacon_ts = le64_to_cpu(mgmt->u.beacon.timestamp);
 		send_telemetry_to_python(rx_status->mactime, seq, hdr->addr3,
 					 rx_stats->rs_datalen, rx_stats->rs_rssi,
 					 ah->noise, ktime_get_ns(), fp.ie_hash,
 					 hdr->addr2, &fp, frame_type, beacon_ts,
 					 rx_stats->rs_rate,
-					 ieee80211_has_retry(hdr->frame_control));
+					 ieee80211_has_retry(hdr->frame_control),
+					 hdr->addr1, frame + ssid_at + 2, ssid_len);
 	}
 	/* --- WIDS EVIL TWIN HOOK END --- */
 	ath_debug_stat_rx(sc, rx_stats);

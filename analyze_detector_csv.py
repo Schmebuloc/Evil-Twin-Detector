@@ -253,6 +253,8 @@ def load_rows(path, target_bssid):
             bssid = (row.get("bssid") or "").lower()
             if target and bssid != target:
                 continue
+            if row.get("frame_type") == "probe_req":  # client frames, only used by probe_profile.py
+                continue
             rows.append(row)
         return rows
 
