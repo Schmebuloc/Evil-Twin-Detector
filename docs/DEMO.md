@@ -1,5 +1,9 @@
 # Live Zero-Day Demo Guide
 
+> **Historical document (June 2026, NITOS).** Written before the R2lab evaluation. Its claim that the zero-day
+> ranking identifies the rogue access point did not hold up: a replay showed the ranking follows the sequence
+> counters. The attack *alarm* still works. For current results, see the [main README](../README.md).
+
 This guide is the presentation-ready live demonstration for the Evil Twin
 Detector. It uses a paired control and attack run so the result does not rely
 on a single noisy terminal observation.

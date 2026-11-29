@@ -1,3 +1,9 @@
+# NITOS evaluation table (June 2026)
+
+> **Historical document (June 2026, NITOS).** Written before the R2lab evaluation. Its claim that the zero-day
+> ranking identifies the rogue access point did not hold up: a replay showed the ranking follows the sequence
+> counters. The attack *alarm* still works. For current results, see the [main README](../README.md).
+
 | Run | Type | Good | Detector | Baseline alerts | Monitor alerts | Max rolling | Detect delay | Top monitor events | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | attack_clean | attack | node080 | node088 | 0 / 195 (0.0%) | 20893 / 24575 (85.0%) | 84 | 10.319 | RSSI_SWING:20883, SEQ_LARGE_JUMP:10823, SEQ_REPLAY_OR_REVERSAL:10068 | PASS_ATTACK |

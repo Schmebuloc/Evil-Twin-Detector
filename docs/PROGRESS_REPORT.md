@@ -1,5 +1,9 @@
 # Evil Twin Detector Progress Report
 
+> **Historical document (June 2026, NITOS).** Written before the R2lab evaluation. Its claim that the zero-day
+> ranking identifies the rogue access point did not hold up: a replay showed the ranking follows the sequence
+> counters. The attack *alarm* still works. For current results, see the [main README](../README.md).
+
 Date: 2026-06-18
 
 ## Project Scope
