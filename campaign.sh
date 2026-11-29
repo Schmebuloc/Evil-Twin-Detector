@@ -34,7 +34,7 @@ for VAR in REPEATS CONTROLS LONG_CONTROLS SHORT_SECONDS LONG_SECONDS OVERHEAD_SE
     esac
 done
 for TOOL in $TOOLS; do
-    case "$TOOL" in hostapd|airbase) ;; *) echo "[-] TOOLS may only list hostapd and airbase."; exit 1 ;; esac
+    case "$TOOL" in hostapd|airbase|mana) ;; *) echo "[-] TOOLS may only list hostapd, airbase and mana."; exit 1 ;; esac
 done
 # CAPTURE_SECONDS=0 would leave the detector running forever.
 [ "$SHORT_SECONDS" -gt 0 ] && [ "$LONG_SECONDS" -gt 0 ] || { echo "[-] SHORT_SECONDS and LONG_SECONDS must be above 0."; exit 1; }
