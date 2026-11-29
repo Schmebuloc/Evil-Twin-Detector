@@ -10,7 +10,7 @@ either one before), can the system notice this, and can it say which one is the 
 | | Result (95 % Wilson interval) |
 | --- | --- |
 | Attack noticed (at least one rogue-candidate alert) | 114 of 114 attack runs (97-100 %) |
-| False alarms in good-AP-only runs | 0 of 18 (0-18 %), about 113 minutes in total |
+| False alarms in good-AP-only runs | 0 of 19 (0-17 %), about 153 minutes in total |
 | `airbase-ng` Evil Twin named correctly by `suspect.py` | 49 of 49 (93-100 %) |
 | of which on runs not examined before rules 1 and 2 were fixed | 40 of 40 (91-100 %) |
 | `hostapd-mana` Evil Twin (correct timing, answers any name) named correctly | 13 of 13 (77-100 %) |
@@ -79,6 +79,7 @@ detector) sent probe requests.
 | `quiet_newplace` (25 min) | fit07/-/fit12 | yes | - | - | - | 1 (0) | - |
 | `mana_newplace` (`hostapd-mana`) | fit07/fit22/fit12 | yes | 11 | 5 of 5 | 6 of 6 | 1 (0) | 5 of 11 |
 | `mana_more` (`hostapd-mana`) | fit01/fit03/fit02 | yes | 4 | 4 of 4 | - | 1 (0) | 1 of 4 |
+| `quiet_40min` (40 min) | fit07/-/fit12 | yes | - | - | - | 1 (0) | - |
 
 Attack runs cover three start orders (real AP first, Evil Twin first, together). Four runs failed on the testbed
 and are listed only in each campaign's `runs.tsv`: two setup steps on a node, and the prober `fit05` stopping to
@@ -146,7 +147,8 @@ the real AP uses it.
 - Three attack tools. An attacker that keeps its announced beacon interval, sets the retry flag correctly and
   answers only its own network name would not be identified by these rules. Other tools and real hardware access
   points are untested.
-- The good-AP-only runs total under two hours, so the false alarm rate is still poorly measured.
+- The good-AP-only runs total about two and a half hours (longest 40 minutes), so the false alarm rate is still
+  poorly measured.
 - Small samples; runs from one session on neighbouring nodes are not fully independent.
 - Naming a suspect is separate from the alarm: the older ranking in the detector output is unreliable.
 

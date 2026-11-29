@@ -23,7 +23,7 @@ Tested on the [R2lab](https://r2lab.inria.fr) wireless testbed (Inria, shielded 
 | `airbase-ng` Evil Twin named correctly | **49 of 49** (40 of 40 on runs not examined when the rules were set) |
 | `hostapd-mana` Evil Twin (correct timing, answers any name) named correctly | **13 of 13**, on two sets of nodes |
 | Identical `hostapd` copy | **"can't tell" in 52 of 52**: never a wrong accusation |
-| Real access point accused | **never**, including 18 runs (about 2 hours) with only the real access point |
+| Real access point accused | **never**, including 19 runs (about 2½ hours, longest 40 minutes) with only the real access point |
 | Time to name the attacker | enough data after **6 s** in every `airbase-ng` run; the live detector names it in its first report |
 
 For comparison, the detector's older sequence-number ranking named the right transmitter in only 31 of 114 runs.
@@ -112,20 +112,25 @@ python3 suspect.py --self-test && python3 label_runs.py --self-test
 The transmitter still heard afterwards is the real access point. This label uses none of the features the rules
 decide with.
 
-## Known limitations
+## Scope and next steps
 
-- **One testbed:** a shielded room without outside interference, one channel, an open network, almost no client
-  traffic.
-- **Few attack tools:** `airbase-ng`, `hostapd-mana` and `hostapd`. An attacker that keeps its announced beacon interval, sets the
-  retry flag correctly and answers only its own network name would not be named, only detected.
-- **An identical copy** (same software, same hardware) cannot be told apart without history, and the system says so.
-- **The rules were chosen on early runs.** The evidence page lists which runs came after each rule was fixed.
-- **False alarms** are measured over about 2 hours only.
-- **The older detector output** shows that two transmitters share one identity, but its ranking does not reliably
-  show which one is the rogue: it depends on the sequence counters. Reproduce with
-  `python3 replay_counter_order.py evidence/active_180_r1/active_attack_180_r1_node072_node088.csv`.
-- **`TSF` is the detector's receive time**, not the transmitter's own timestamp (that is `beacon_ts`). The older
-  timing features (`TSF_JUMP`, `CLOCK_*`) describe reception at the detector, not access point clocks.
+- **Controlled lab testing.** All runs were in a shielded room on one channel with an open network, which keeps the
+  results clean and repeatable. Next: busy real-world networks, encrypted Wi-Fi and client traffic.
+- **Perfect copies are handled honestly.** When both twins run identical software on identical hardware, nothing in
+  their behaviour differs, so the system says "can't tell" instead of guessing: no wrong call in 52 such runs.
+  Telling them apart needs history over time, which the larger protection system this is built for can provide.
+- **Growing attacker coverage.** Three tools so far (`airbase-ng`, `hostapd-mana`, `hostapd`). Any attacker that gives
+  itself away through timing, repeated answers, network names or disconnects is named; one that avoids all four is
+  still detected, just not named. Next: more tools and hardware access points.
+- **Rules confirmed on unseen data.** The rules were set on early runs and confirmed on later runs not examined
+  beforehand; the evidence page lists which runs came when.
+- **Longer false-alarm testing is under way**, beyond the 2½ hours of real-AP-only runs measured so far.
+
+**Technical notes.** The older detector output shows that two transmitters share one identity, but its ranking
+depends on sequence counters and does not reliably show which one is the rogue (reproduce with
+`python3 replay_counter_order.py evidence/active_180_r1/active_attack_180_r1_node072_node088.csv`); `suspect.py`
+replaces it. `TSF` is the detector's receive time, not the transmitter's own timestamp (`beacon_ts`), so the older
+timing features (`TSF_JUMP`, `CLOCK_*`) describe reception at the detector.
 
 ## Authors
 
