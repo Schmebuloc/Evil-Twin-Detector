@@ -1,0 +1,7 @@
+r001	ok	attack	simultaneous	hostapd	120	179	fc39d05ff	r001_attack_20261128T234210Z
+r002	ok	attack	good_first	airbase	120	185	fc39d05ff	r002_attack_20261128T234509Z
+r003	ok	attack	simultaneous	airbase	120	182	fc39d05ff	r003_attack_20261128T234814Z
+r004	ok	attack	evil_first	airbase	120	184	fc39d05ff	r004_attack_20261128T235116Z
+r005	ok	control	good_first	hostapd	120	163	fc39d05ff	r005_control_20261128T235420Z
+r006	ok	attack	good_first	hostapd	120	181	fc39d05ff	r006_attack_20261128T235703Z
+r007	ok	attack	evil_first	hostapd	120	184	fc39d05ff	r007_attack_20261129T000004Z

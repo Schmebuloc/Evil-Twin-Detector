@@ -1,0 +1,33 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 7c:c3:a1:a2:67:f5
+[*] CSV evidence log: pilot_r006_20261128T225251Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 7c:c3:a1:a2:67:f5 baseline_len=91
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=98 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=98/base=0/rssi=57.8
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=196 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=196/base=0/rssi=57.8
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=294 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=294/base=0/rssi=57.0
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=392 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=392/base=0/rssi=57.6
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=490 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=490/base=0/rssi=57.2
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=588 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=588/base=0/rssi=57.7
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=686 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=686/base=0/rssi=57.7
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=784 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=784/base=0/rssi=57.6
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=882 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=882/base=0/rssi=57.6
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=980 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=980/base=0/rssi=57.9
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1078 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=1078/base=0/rssi=57.5
+
+[*] Detector stopped
+[final]
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1174 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=1174/base=0/rssi=57.5

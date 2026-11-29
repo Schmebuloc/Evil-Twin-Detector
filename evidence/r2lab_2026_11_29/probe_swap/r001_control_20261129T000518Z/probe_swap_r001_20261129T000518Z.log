@@ -1,0 +1,33 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 20:c9:d0:33:68:9b
+[*] CSV evidence log: probe_swap_r001_20261129T000518Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 20:c9:d0:33:68:9b baseline_len=91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=97 alerts=44 baseline_alerts=0 monitor_alerts=44 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:44 top_features=IE_HASH_CHANGE:44 streams=s0:candidate_stream/pkts=97/base=0/rssi=57.8
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=195 alerts=93 baseline_alerts=0 monitor_alerts=93 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:93 top_features=IE_HASH_CHANGE:93 streams=s0:candidate_stream/pkts=195/base=0/rssi=57.5
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=293 alerts=142 baseline_alerts=0 monitor_alerts=142 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:142 top_features=IE_HASH_CHANGE:142 streams=s0:candidate_stream/pkts=293/base=0/rssi=57.5
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=391 alerts=191 baseline_alerts=0 monitor_alerts=191 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:191 top_features=IE_HASH_CHANGE:191 streams=s0:candidate_stream/pkts=391/base=0/rssi=57.6
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=489 alerts=240 baseline_alerts=0 monitor_alerts=240 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:240 top_features=IE_HASH_CHANGE:240 streams=s0:candidate_stream/pkts=489/base=0/rssi=57.4
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=587 alerts=289 baseline_alerts=0 monitor_alerts=289 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:289 top_features=IE_HASH_CHANGE:289 streams=s0:candidate_stream/pkts=587/base=0/rssi=57.4
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=685 alerts=338 baseline_alerts=0 monitor_alerts=338 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:338 top_features=IE_HASH_CHANGE:338 streams=s0:candidate_stream/pkts=685/base=0/rssi=57.4
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=783 alerts=387 baseline_alerts=0 monitor_alerts=387 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:387 top_features=IE_HASH_CHANGE:387 streams=s0:candidate_stream/pkts=783/base=0/rssi=57.8
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=881 alerts=436 baseline_alerts=0 monitor_alerts=436 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:436 top_features=IE_HASH_CHANGE:436 streams=s0:candidate_stream/pkts=881/base=0/rssi=57.8
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=979 alerts=485 baseline_alerts=0 monitor_alerts=485 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:485 top_features=IE_HASH_CHANGE:485 streams=s0:candidate_stream/pkts=979/base=0/rssi=57.7
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1077 alerts=534 baseline_alerts=0 monitor_alerts=534 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:534 top_features=IE_HASH_CHANGE:534 streams=s0:candidate_stream/pkts=1077/base=0/rssi=57.9
+
+[*] Detector stopped
+[final]
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1170 alerts=580 baseline_alerts=0 monitor_alerts=580 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:580 top_features=IE_HASH_CHANGE:580 streams=s0:candidate_stream/pkts=1170/base=0/rssi=57.7

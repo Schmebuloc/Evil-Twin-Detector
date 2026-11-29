@@ -273,6 +273,7 @@ tar -C "$PROJECT_DIR" \
     --exclude='./*.csv' \
     --exclude='./linux-source-*' \
     --exclude='./campaigns' \
+    --exclude='./evidence' \
     -cf - . | tar -C "$PACKAGE_DIR" -xf -
 chmod +x "$PACKAGE_DIR"/*.sh
 

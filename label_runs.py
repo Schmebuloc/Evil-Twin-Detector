@@ -10,6 +10,7 @@ usage: python3 label_runs.py campaigns/<name>      |      python3 label_runs.py 
 import collections
 import csv
 import glob
+import gzip
 import math
 import os
 import sys
@@ -51,6 +52,17 @@ def wilson(successes, n, z=1.96):
     return "{}/{} = {:.0%} (95% CI {:.0%}-{:.0%})".format(successes, n, p, max(0, centre - half), min(1, centre + half))
 
 
+def read_rows(path):
+    """Detector CSV rows; evidence copies are stored gzip-compressed."""
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def find_csvs(folder):
+    return glob.glob(os.path.join(folder, "*.csv")) + glob.glob(os.path.join(folder, "*.csv.gz"))
+
+
 def read_meta(path):
     with open(path) as handle:
         return dict(line.rstrip("\n").split("=", 1) for line in handle if "=" in line)
@@ -66,14 +78,13 @@ def report(campaign):
         run_id, status, folder = run[0], run[1], run[-1]
         if status != "ok":
             continue
-        csvs = glob.glob(os.path.join(campaign, folder, "*.csv"))
+        csvs = find_csvs(os.path.join(campaign, folder))
         metas = glob.glob(os.path.join(campaign, folder, "*.meta.txt"))
         if len(csvs) != 1 or len(metas) != 1:
             skipped.append(run_id + " (files missing)")
             continue
         meta = read_meta(metas[0])
-        with open(csvs[0], newline="") as handle:
-            rows = list(csv.DictReader(handle))
+        rows = read_rows(csvs[0])
         if meta.get("run_evil") == "0":
             controls.append(score_run(rows, None))
         elif "evil_stopped_at" in meta:

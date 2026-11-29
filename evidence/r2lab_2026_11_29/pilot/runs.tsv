@@ -1,0 +1,7 @@
+r001	ok	attack	evil_first	hostapd	120	181	fa5e7c215-dirty	r001_attack_20261128T223727Z
+r002	ok	attack	simultaneous	airbase	120	197	fa5e7c215-dirty	r002_attack_20261128T224028Z
+r003	ok	attack	evil_first	airbase	120	184	fa5e7c215-dirty	r003_attack_20261128T224345Z
+r004	ok	attack	simultaneous	hostapd	120	178	fa5e7c215-dirty	r004_attack_20261128T224649Z
+r005	ok	attack	good_first	airbase	120	184	fa5e7c215-dirty	r005_attack_20261128T224947Z
+r006	ok	control	good_first	hostapd	120	162	fa5e7c215-dirty	r006_control_20261128T225251Z
+r007	ok	attack	good_first	hostapd	120	181	fa5e7c215-dirty	r007_attack_20261128T225533Z

@@ -1,0 +1,135 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 20:c9:d0:33:68:9b
+[*] CSV evidence log: probe_swap_r008_20261129T002614Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 20:c9:d0:33:68:9b baseline_len=91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=SEQ_REPLAY_OR_REVERSAL+NEW_BEACON_STREAM dseq=0 dtsf=63736 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 45 event=SEQ_REPLAY_OR_REVERSAL dseq=0 dtsf=63736 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=0 dtsf=63736 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE dseq=0 dtsf=63737 len=91->91
+[verdict] EVIL_TWIN_DETECTED bssid=20:c9:d0:33:68:9b monitor_alerts=10 rolling_score=91 top_events=SEQ_REPLAY_OR_REVERSAL:3,IE_HASH_CHANGE:3,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:2 top_features=SEQ_REPLAY_OR_REVERSAL:7,IE_HASH_CHANGE:5,ZERO_DAY_ROGUE_CANDIDATE:3 top_candidate=s1/rank=1/score=40/clock_rms=2.34us/clock_skew=-15.90ppm/reasons=sequence_conflicts streams=s0:candidate_stream/pkts=8/base=0/rssi=57.4/rank=2/zscore=0;s1:candidate_stream/pkts=7/base=0/rssi=61.6/rank=1/zscore=40
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=102399 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63727 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63724 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63713 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63715 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=63710 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63701 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63701 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=196 alerts=147 baseline_alerts=0 monitor_alerts=147 rolling_score=89 severity=HIGH top_events=IE_HASH_CHANGE:49,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:44,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:43 top_features=IE_HASH_CHANGE:96,ZERO_DAY_ROGUE_CANDIDATE:94,SEQ_REPLAY_OR_REVERSAL:91 streams=s0:candidate_stream/pkts=98/base=0/rssi=56.5/rank=2/zscore=0;s1:candidate_stream/pkts=98/base=0/rssi=61.5/rank=1/zscore=40
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=63699 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63691 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63692 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=63685 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=63680 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63808 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=63670 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63669 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63667 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=392 alerts=294 baseline_alerts=0 monitor_alerts=294 rolling_score=91 severity=HIGH top_events=IE_HASH_CHANGE:98,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:92,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:84 top_features=IE_HASH_CHANGE:194,ZERO_DAY_ROGUE_CANDIDATE:192,SEQ_REPLAY_OR_REVERSAL:180 streams=s0:candidate_stream/pkts=196/base=0/rssi=56.2/rank=2/zscore=0;s1:candidate_stream/pkts=196/base=0/rssi=61.4/rank=1/zscore=40
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=2 dseq=1 dtsf=63660 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63656 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63659 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63647 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63646 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=63645 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=63634 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63632 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=63629 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=588 alerts=441 baseline_alerts=0 monitor_alerts=441 rolling_score=89 severity=HIGH top_events=IE_HASH_CHANGE:147,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:139,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:126 top_features=IE_HASH_CHANGE:292,ZERO_DAY_ROGUE_CANDIDATE:290,SEQ_REPLAY_OR_REVERSAL:269 streams=s0:candidate_stream/pkts=294/base=0/rssi=56.2/rank=2/zscore=0;s1:candidate_stream/pkts=294/base=0/rssi=61.2/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63622 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=63623 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63611 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63609 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63599 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63599 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=784 alerts=588 baseline_alerts=0 monitor_alerts=588 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:196,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:187,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:174 top_features=IE_HASH_CHANGE:390,ZERO_DAY_ROGUE_CANDIDATE:388,SEQ_REPLAY_OR_REVERSAL:365 streams=s0:candidate_stream/pkts=392/base=0/rssi=56.2/rank=2/zscore=0;s1:candidate_stream/pkts=392/base=0/rssi=61.2/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63587 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63586 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63575 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63574 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63563 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63562 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63550 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63552 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=980 alerts=735 baseline_alerts=0 monitor_alerts=735 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:245,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:236,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:223 top_features=IE_HASH_CHANGE:488,ZERO_DAY_ROGUE_CANDIDATE:486,SEQ_REPLAY_OR_REVERSAL:463 streams=s0:candidate_stream/pkts=490/base=0/rssi=56.4/rank=2/zscore=0;s1:candidate_stream/pkts=490/base=0/rssi=61.3/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63539 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63537 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=2 dseq=1 dtsf=38874 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 80 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE dseq=0 dtsf=63528 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63525 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63527 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63514 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63514 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1176 alerts=882 baseline_alerts=0 monitor_alerts=882 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:293,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:285,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:271 top_features=IE_HASH_CHANGE:586,ZERO_DAY_ROGUE_CANDIDATE:584,SEQ_REPLAY_OR_REVERSAL:561 streams=s0:candidate_stream/pkts=588/base=0/rssi=56.4/rank=2/zscore=12;s1:candidate_stream/pkts=588/base=0/rssi=61.3/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63502 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63501 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=38911 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 80 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE dseq=0 dtsf=63489 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63490 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63489 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63477 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63477 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1372 alerts=1029 baseline_alerts=0 monitor_alerts=1029 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:340,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:334,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:318 top_features=IE_HASH_CHANGE:684,ZERO_DAY_ROGUE_CANDIDATE:682,SEQ_REPLAY_OR_REVERSAL:659 streams=s0:candidate_stream/pkts=686/base=0/rssi=56.6/rank=2/zscore=12;s1:candidate_stream/pkts=686/base=0/rssi=61.1/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63466 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63464 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63451 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63451 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63440 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63440 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1568 alerts=1176 baseline_alerts=0 monitor_alerts=1176 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:389,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:383,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:367 top_features=IE_HASH_CHANGE:782,ZERO_DAY_ROGUE_CANDIDATE:780,SEQ_REPLAY_OR_REVERSAL:757 streams=s0:candidate_stream/pkts=784/base=0/rssi=56.5/rank=2/zscore=12;s1:candidate_stream/pkts=784/base=0/rssi=61.2/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63428 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63427 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63414 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63416 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63404 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63402 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63390 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63390 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1764 alerts=1323 baseline_alerts=0 monitor_alerts=1323 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:438,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:432,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:416 top_features=IE_HASH_CHANGE:880,ZERO_DAY_ROGUE_CANDIDATE:878,SEQ_REPLAY_OR_REVERSAL:855 streams=s0:candidate_stream/pkts=882/base=0/rssi=56.5/rank=2/zscore=12;s1:candidate_stream/pkts=882/base=0/rssi=61.3/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63377 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63378 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63366 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63367 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=2 dseq=1 dtsf=39044 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 80 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE repeats=2 dseq=0 dtsf=63356 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63355 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63351 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1960 alerts=1470 baseline_alerts=0 monitor_alerts=1470 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:486,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:481,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:464 top_features=IE_HASH_CHANGE:978,ZERO_DAY_ROGUE_CANDIDATE:976,SEQ_REPLAY_OR_REVERSAL:953 streams=s0:candidate_stream/pkts=980/base=0/rssi=56.5/rank=2/zscore=12;s1:candidate_stream/pkts=980/base=0/rssi=61.3/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63340 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63340 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63329 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63329 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=2 dseq=1 dtsf=39080 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 80 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE repeats=2 dseq=0 dtsf=63320 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=63316 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63316 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=2156 alerts=1617 baseline_alerts=0 monitor_alerts=1617 rolling_score=92 severity=HIGH top_events=IE_HASH_CHANGE:533,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:530,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:511 top_features=IE_HASH_CHANGE:1076,ZERO_DAY_ROGUE_CANDIDATE:1074,SEQ_REPLAY_OR_REVERSAL:1051 streams=s0:candidate_stream/pkts=1078/base=0/rssi=56.8/rank=2/zscore=13;s1:candidate_stream/pkts=1078/base=0/rssi=61.5/rank=1/zscore=40
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63305 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63304 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63292 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63290 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63278 len=91->91
+[HIGH  ] 20:c9:d0:33:68:9b score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=63280 len=91->91
+[MEDIUM] 20:c9:d0:33:68:9b score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=102401 len=91->91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=2348 alerts=1760 baseline_alerts=0 monitor_alerts=1760 rolling_score=86 severity=HIGH top_events=IE_HASH_CHANGE:582,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:576,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:558 top_features=IE_HASH_CHANGE:1173,ZERO_DAY_ROGUE_CANDIDATE:1168,SEQ_REPLAY_OR_REVERSAL:1144 streams=s0:candidate_stream/pkts=1176/base=0/rssi=56.6/rank=2/zscore=13;s1:candidate_stream/pkts=1172/base=0/rssi=61.1/rank=1/zscore=40
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=2446 alerts=1809 baseline_alerts=0 monitor_alerts=1809 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:631,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:576,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:558 top_features=IE_HASH_CHANGE:1222,ZERO_DAY_ROGUE_CANDIDATE:1168,SEQ_REPLAY_OR_REVERSAL:1144 streams=s0:candidate_stream/pkts=1274/base=0/rssi=56.8/rank=2/zscore=12;s1:candidate_stream/pkts=1172/base=0/rssi=61.1/rank=1/zscore=40
+
+[*] Detector stopped
+[final]
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=2504 alerts=1838 baseline_alerts=0 monitor_alerts=1838 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:660,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:576,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:558 top_features=IE_HASH_CHANGE:1251,ZERO_DAY_ROGUE_CANDIDATE:1168,SEQ_REPLAY_OR_REVERSAL:1144 streams=s0:candidate_stream/pkts=1332/base=0/rssi=56.7/rank=2/zscore=12;s1:candidate_stream/pkts=1172/base=0/rssi=61.1/rank=1/zscore=40

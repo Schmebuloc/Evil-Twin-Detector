@@ -1,0 +1,7 @@
+r001 attack 1 good_first hostapd 120
+r002 attack 1 simultaneous hostapd 120
+r003 attack 1 good_first airbase 120
+r004 attack 1 evil_first airbase 120
+r005 attack 1 simultaneous airbase 120
+r006 attack 1 evil_first hostapd 120
+r007 control 0 good_first hostapd 120

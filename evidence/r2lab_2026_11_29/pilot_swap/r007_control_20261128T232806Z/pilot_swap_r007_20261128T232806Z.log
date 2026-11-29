@@ -1,0 +1,33 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 20:c9:d0:33:68:9b
+[*] CSV evidence log: pilot_swap_r007_20261128T232806Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 20:c9:d0:33:68:9b baseline_len=91
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=97 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=97/base=0/rssi=58.0
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=195 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=195/base=0/rssi=57.8
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=293 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=293/base=0/rssi=58.0
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=391 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=391/base=0/rssi=57.8
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=489 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=489/base=0/rssi=58.0
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=587 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=587/base=0/rssi=58.4
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=685 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=685/base=0/rssi=58.1
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=783 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=783/base=0/rssi=58.5
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=881 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=881/base=0/rssi=58.3
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=979 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=979/base=0/rssi=58.3
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1077 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=1077/base=0/rssi=57.9
+
+[*] Detector stopped
+[final]
+[summary]
+  20:c9:d0:33:68:9b phase=MONITOR packets=1173 alerts=0 baseline_alerts=0 monitor_alerts=0 rolling_score=0 severity=OK top_events=none top_features=none streams=s0:candidate_stream/pkts=1173/base=0/rssi=58.1

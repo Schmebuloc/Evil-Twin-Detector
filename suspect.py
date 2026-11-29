@@ -14,13 +14,12 @@ usage: python3 suspect.py <detector.csv> <bssid>
        python3 suspect.py --self-test
 """
 import collections
-import csv
 import glob
 import os
 import statistics
 import sys
 
-from label_runs import SETTLE_SECONDS, read_meta, wilson
+from label_runs import SETTLE_SECONDS, find_csvs, read_meta, read_rows, wilson
 from probe_profile import group_by_clock, number
 
 MIN_BEACONS = 50          # fewer frames than this do not count as a transmitter
@@ -103,14 +102,13 @@ def score(campaigns):
     print("| --- | --- | --- | --- | --- | --- |")
     for campaign in campaigns:
         for folder in sorted(glob.glob(os.path.join(campaign, "r[0-9]*_*"))):
-            csvs, metas = glob.glob(os.path.join(folder, "*.csv")), glob.glob(os.path.join(folder, "*.meta.txt"))
+            csvs, metas = find_csvs(folder), glob.glob(os.path.join(folder, "*.meta.txt"))
             if len(csvs) != 1 or len(metas) != 1:
                 continue
             meta = read_meta(metas[0])
             if "evil_stopped_at" not in meta:
                 continue  # controls have a single transmitter and nothing to choose between
-            with open(csvs[0], newline="") as handle:
-                result, basis = score_run(list(csv.DictReader(handle)), meta["good_bssid"], float(meta["evil_stopped_at"]))
+            result, basis = score_run(read_rows(csvs[0]), meta["good_bssid"], float(meta["evil_stopped_at"]))
             tool = meta.get("evil_tool")
             print("| {} | {} | {} | {} | {} | {} |".format(
                 os.path.basename(campaign.rstrip("/\\")), os.path.basename(folder)[:4], meta.get("start_order"), tool, basis, result))
@@ -161,8 +159,7 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[1] == "--score":
         score(sys.argv[2:])
     elif len(sys.argv) == 3:
-        with open(sys.argv[1], newline="") as handle:
-            seen = transmitters(list(csv.DictReader(handle)), sys.argv[2].lower())
+        seen = transmitters(read_rows(sys.argv[1]), sys.argv[2].lower())
         chosen, decided_by, text = judge(seen)
         for number_, t in enumerate(seen, 1):
             print("Transmitter {}: running {:.1f} s when first heard, beacon every {:.1f} ms, repeated answers {}".format(

@@ -4,9 +4,24 @@ Practical Evil Twin detection assistant for an ath9k-based NITOS testbed experim
 
 The project monitors beacon telemetry exported from a modified `ath9k` driver through Netlink and detects suspicious behavior when a legitimate AP and evil AP broadcast under the same SSID/BSSID.
 
+## Results (November 2026, R2lab)
+
+Zero-day: no baseline, two access points sharing one SSID and BSSID, seen for the first time.
+
+| | Result |
+| --- | --- |
+| Attack noticed | 37 of 37 attack runs; no false alarm in 5 short good-AP-only runs |
+| `airbase-ng` Evil Twin named correctly | 22 of 22 (13 of 13 on runs not examined before the rules were fixed) |
+| Identical `hostapd` Evil Twin | cannot be told apart: no suspect named in 15 of 15 |
+| Real AP accused by `suspect.py` | never |
+
+The live detector prints this as a `[suspect]` line with its reason, or says it cannot tell. Method, data, limits and
+commands to reproduce: [evidence/r2lab_2026_11_29](evidence/r2lab_2026_11_29/README.md).
+
 ## Known Limitations
 
-Found in November 2026 by replaying the June recordings and reading the code.
+Found in November 2026 by replaying the June recordings and reading the code. The first two concern the older
+detector output; use the `[suspect]` line to name an access point.
 
 - **The detector shows that two transmitters share one identity. It does not reliably show which one is the
   rogue.** Each beacon's sequence number is compared with the previous beacon from either radio, so the
@@ -24,7 +39,7 @@ Found in November 2026 by replaying the June recordings and reading the code.
   reception timing at the detector. They are not access point clock fingerprints.
 - **The IE hash differed on every beacon** in the June `active_180_r1` attack and control recordings, so a hash
   change on its own did not distinguish the radios there. The driver included the frame checksum in the parsed
-  bytes; it now leaves it out. The fix has not yet been verified on hardware.
+  bytes; it now leaves it out. On R2lab each radio's beacons then took only a couple of forms.
 
 ## Probing and Transmitter Profiles
 
@@ -32,8 +47,7 @@ With `ACTIVE_CHALLENGE=1` a fourth node (`USER2`) probes for the network name, f
 name. For campaigns set `PROBER=<node>`. The driver also records probe requests, the transmitter's own beacon
 timestamp, the receive rate code and the retry flag. `python3 probe_profile.py detector.csv <bssid>` tells
 transmitters apart by their clocks and reports uptime, timing noise, signal strength and how often and how
-quickly each answered. It describes the transmitters; it does not decide which one is the rogue. Tested with
-synthetic data only.
+quickly each answered. It only describes the transmitters; `suspect.py` makes the decision.
 
 ## Node Roles
 
@@ -67,9 +81,8 @@ Override these with environment variables when running `master.sh`.
 - `label_runs.py`: scores a campaign against ground truth (`python3 label_runs.py campaigns/campaign_a`).
 - `replay_counter_order.py`: replays a recorded CSV through the detector with altered sequence counters.
 - `probe_profile.py`: per-transmitter profile of one run (clocks, timing, probe answers).
-- `suspect.py`: offline zero-day rule naming a suspect from behaviour (missed beacon interval, repeated probe
-  responses without the retry flag), otherwise "can't tell". Tuned on early testbed runs; so far tried against
-  `hostapd` and `airbase-ng` only. `campaign.sh` options `TOOLS` and `AIRBASE_ARGS` select attacker variants.
+- `suspect.py`: zero-day rule (offline and in the live detector) naming a suspect from behaviour (missed beacon interval, repeated probe
+  responses without the retry flag), otherwise "can't tell". Rules chosen on early testbed runs; tried against `hostapd` and `airbase-ng` only. `campaign.sh` options `TOOLS` and `AIRBASE_ARGS` select attacker variants.
 - `prep_wilab1.sh`: one-time node preparation for the w-iLab.1 testbed.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 - `DEMO.md`: manual live demo script with commands, expected output, and presentation notes.
@@ -117,7 +130,7 @@ ZERO_DAY=1 GOOD=node072 EVIL=node073 USER1=node088 USER2= ./master.sh
 
 In zero-day mode, the detector does not trust a baseline stream. It separates the claimed BSSID into candidate streams, scores each stream with no-baseline evidence, and reports the top rogue candidate. It should not be interpreted as knowing the physical NITOS node identity directly, and the top candidate is not a reliable identification of the rogue AP (see [Known Limitations](#known-limitations)). A passing verdict means the attack was noticed.
 
-To measure identification, set `LABEL_TAIL_SECONDS` on a timed attack run (`campaign.sh` uses 15). After the capture, `master.sh` stops the Evil AP while the detector keeps recording, and writes `evil_stopped_at` to the metadata. The stream that disappears was the Evil AP. Score runs with `label_runs.py`, which ignores alerts raised after the stop. This labelling has been tested offline only, not yet on real hardware.
+To measure identification, set `LABEL_TAIL_SECONDS` on a timed attack run (`campaign.sh` uses 15). After the capture, `master.sh` stops the Evil AP while the detector keeps recording, and writes `evil_stopped_at` to the metadata. The stream that disappears was the Evil AP. Score runs with `label_runs.py`, which ignores alerts raised after the stop. This labelling was used for the R2lab results above.
 
 The scripts default to the interface name `wlan0`. Set `WIFI_IFACE` if the ath9k card has another name on every node.
 
