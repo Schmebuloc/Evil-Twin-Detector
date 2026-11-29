@@ -10,9 +10,9 @@ Zero-day: no baseline, two access points sharing one SSID and BSSID, seen for th
 
 | | Result |
 | --- | --- |
-| Attack noticed | 37 of 37 attack runs; no false alarm in 5 short good-AP-only runs |
-| `airbase-ng` Evil Twin named correctly | 22 of 22 (13 of 13 on runs not examined before the rules were fixed) |
-| Identical `hostapd` Evil Twin | cannot be told apart: no suspect named in 15 of 15 |
+| Attack noticed | 71 of 71 attack runs; no false alarm in 11 good-AP-only runs (about an hour) |
+| `airbase-ng` Evil Twin named correctly | 40 of 40 (31 of 31 on runs not examined before the rules were fixed) |
+| Identical `hostapd` Evil Twin | cannot be told apart: no suspect named in 31 of 31 |
 | Real AP accused by `suspect.py` | never |
 
 The live detector prints this as a `[suspect]` line with its reason, or says it cannot tell. Method, data, limits and

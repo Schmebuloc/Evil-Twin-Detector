@@ -1,0 +1,138 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 7c:c3:a1:a8:14:9f
+[*] CSV evidence log: newplace_r015_20261129T021309Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 7c:c3:a1:a8:14:9f baseline_len=68
+[HIGH  ] 7c:c3:a1:a8:14:9f score= 85 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+NEW_BEACON_STREAM dseq=-55 dtsf=5149 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 45 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP dseq=56 dtsf=93910 len=91->68
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 65 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL dseq=-55 dtsf=8490 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 55 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP+RSSI_SWING dseq=56 dtsf=92585 len=91->68
+[HIGH  ] 7c:c3:a1:a8:14:9f score= 75 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+RSSI_SWING dseq=-55 dtsf=9815 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE dseq=-55 dtsf=15115 len=68->91
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a8:14:9f monitor_alerts=10 rolling_score=100 top_events=IE_LEN_CHANGE+SEQ_LARGE_JUMP+RSSI_SWING:3,IE_LEN_CHANGE+SEQ_LARGE_JUMP:2,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL:2 top_features=IE_LEN_CHANGE:10,SEQ_REPLAY_OR_REVERSAL:5,SEQ_LARGE_JUMP:5 top_candidate=s1/rank=1/score=65/clock_rms=10.47us/clock_skew=-74.97ppm/reasons=sequence_conflicts|fingerprint_minority streams=s0:candidate_stream/pkts=6/base=0/rssi=45.7/rank=2/zscore=40;s1:candidate_stream/pkts=5/base=0/rssi=56.8/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=-55 dtsf=16385 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 45 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP repeats=22 dseq=56 dtsf=24506 len=91->68
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=26 dseq=-55 dtsf=85870 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=5 dseq=-55 dtsf=94469 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 45 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP repeats=29 dseq=57 dtsf=57523 len=91->68
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=29 dseq=-56 dtsf=54863 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 55 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP+RSSI_SWING repeats=8 dseq=57 dtsf=34944 len=91->68
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE dseq=-56 dtsf=67456 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 45 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP repeats=25 dseq=54 dtsf=92106 len=91->68
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=23 dseq=-52 dtsf=25767 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 16 s: beacons every 100.5 ms, not the interval it announces; repeated 3 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=198 alerts=205 baseline_alerts=0 monitor_alerts=205 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_LARGE_JUMP:84,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:80,IE_LEN_CHANGE+SEQ_LARGE_JUMP+RSSI_SWING:13 top_features=IE_LEN_CHANGE:194,SEQ_REPLAY_OR_REVERSAL:97,SEQ_LARGE_JUMP:97 streams=s0:candidate_stream/pkts=101/base=0/rssi=45.9/rank=2/zscore=40;s1:candidate_stream/pkts=97/base=0/rssi=56.6/rank=1/zscore=65
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 55 event=IE_LEN_CHANGE+SEQ_LARGE_JUMP+RSSI_SWING repeats=5 dseq=52 dtsf=63716 len=91->68
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=7 dseq=-51 dtsf=42273 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=23 dseq=-47 dtsf=96120 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-46 dtsf=22777 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-42 dtsf=67143 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-40 dtsf=89505 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=19 dseq=-39 dtsf=35802 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 26 s: beacons every 100.6 ms, not the interval it announces; repeated 11 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=396 alerts=451 baseline_alerts=0 monitor_alerts=451 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:148,IE_LEN_CHANGE+SEQ_LARGE_JUMP:91,IE_LEN_CHANGE:65 top_features=IE_LEN_CHANGE:390,SEQ_REPLAY_OR_REVERSAL:195,IE_HASH_CHANGE:191 streams=s0:candidate_stream/pkts=201/base=0/rssi=45.7/rank=2/zscore=40;s1:candidate_stream/pkts=195/base=0/rssi=56.8/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=-37 dtsf=67870 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=19 dseq=-34 dtsf=5387 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=-30 dtsf=63448 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-30 dtsf=76696 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=9 dseq=-27 dtsf=37386 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-25 dtsf=49614 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 36 s: beacons every 100.6 ms, not the interval it announces; repeated 19 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=594 alerts=693 baseline_alerts=0 monitor_alerts=693 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:218,IE_LEN_CHANGE:136,ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY:107 top_features=IE_LEN_CHANGE:586,SEQ_REPLAY_OR_REVERSAL:293,IE_HASH_CHANGE:289 streams=s0:candidate_stream/pkts=301/base=0/rssi=45.7/rank=2/zscore=40;s1:candidate_stream/pkts=293/base=0/rssi=56.6/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=-22 dtsf=6479 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=19 dseq=-22 dtsf=18005 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=-22 dtsf=80854 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=21 dseq=-22 dtsf=87647 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=9 dseq=-23 dtsf=57952 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-23 dtsf=61334 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 46 s: beacons every 100.6 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=791 alerts=893 baseline_alerts=0 monitor_alerts=893 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:284,IE_LEN_CHANGE:207,ACTIVE_RESPONSE_FINGERPRINT_DIVERSITY:113 top_features=IE_LEN_CHANGE:780,SEQ_REPLAY_OR_REVERSAL:390,IE_HASH_CHANGE:386 streams=s0:candidate_stream/pkts=401/base=0/rssi=45.8/rank=2/zscore=39;s1:candidate_stream/pkts=390/base=0/rssi=56.7/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-24 dtsf=32204 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=-24 dtsf=56066 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=26 dseq=-25 dtsf=7735 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=7 dseq=-25 dtsf=32438 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=26 dseq=-25 dtsf=78110 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=5 dseq=-26 dtsf=6997 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 56 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=989 alerts=1089 baseline_alerts=0 monitor_alerts=1089 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:362,IE_LEN_CHANGE:290,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:122 top_features=IE_LEN_CHANGE:976,SEQ_REPLAY_OR_REVERSAL:488,IE_HASH_CHANGE:484 streams=s0:candidate_stream/pkts=501/base=0/rssi=45.9/rank=2/zscore=33;s1:candidate_stream/pkts=488/base=0/rssi=56.5/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=23 dseq=-26 dtsf=49712 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-26 dtsf=86868 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-27 dtsf=19041 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=-27 dtsf=65964 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=19 dseq=-27 dtsf=89723 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-28 dtsf=43679 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-28 dtsf=58932 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 66 s: beacons every 100.4 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1187 alerts=1285 baseline_alerts=0 monitor_alerts=1285 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:436,IE_LEN_CHANGE:369,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:146 top_features=IE_LEN_CHANGE:1172,SEQ_REPLAY_OR_REVERSAL:586,IE_HASH_CHANGE:582 streams=s0:candidate_stream/pkts=601/base=0/rssi=45.8/rank=2/zscore=30;s1:candidate_stream/pkts=586/base=0/rssi=56.4/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=9 dseq=-29 dtsf=12194 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=20 dseq=-29 dtsf=26678 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-29 dtsf=82198 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-29 dtsf=97519 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=-30 dtsf=55535 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=18 dseq=-30 dtsf=65654 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 76 s: beacons every 100.4 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1385 alerts=1481 baseline_alerts=0 monitor_alerts=1481 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:506,IE_LEN_CHANGE:439,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:174 top_features=IE_LEN_CHANGE:1368,SEQ_REPLAY_OR_REVERSAL:684,IE_HASH_CHANGE:680 streams=s0:candidate_stream/pkts=701/base=0/rssi=45.8/rank=2/zscore=27;s1:candidate_stream/pkts=684/base=0/rssi=56.5/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=-31 dtsf=29011 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=29 dseq=-31 dtsf=35855 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=20 dseq=-32 dtsf=4250 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=-32 dtsf=14225 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-32 dtsf=73980 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=-32 dtsf=86022 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 86 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1582 alerts=1675 baseline_alerts=0 monitor_alerts=1675 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:578,IE_LEN_CHANGE:510,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:199 top_features=IE_LEN_CHANGE:1562,SEQ_REPLAY_OR_REVERSAL:781,IE_HASH_CHANGE:777 streams=s0:candidate_stream/pkts=801/base=0/rssi=45.8/rank=2/zscore=25;s1:candidate_stream/pkts=781/base=0/rssi=56.5/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=21 dseq=-33 dtsf=41664 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-33 dtsf=62617 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=26 dseq=-34 dtsf=10236 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=4 dseq=-34 dtsf=33682 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=21 dseq=-34 dtsf=79377 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=-35 dtsf=1912 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 96 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1780 alerts=1871 baseline_alerts=0 monitor_alerts=1871 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:651,IE_LEN_CHANGE:579,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:224 top_features=IE_LEN_CHANGE:1758,SEQ_REPLAY_OR_REVERSAL:879,IE_HASH_CHANGE:875 streams=s0:candidate_stream/pkts=901/base=0/rssi=45.6/rank=2/zscore=24;s1:candidate_stream/pkts=879/base=0/rssi=56.7/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=19 dseq=-35 dtsf=49765 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=-35 dtsf=72244 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-36 dtsf=17352 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=5 dseq=-36 dtsf=49388 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=23 dseq=-36 dtsf=88585 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-37 dtsf=21383 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 106 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1978 alerts=2067 baseline_alerts=0 monitor_alerts=2067 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:725,IE_LEN_CHANGE:654,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:248 top_features=IE_LEN_CHANGE:1954,SEQ_REPLAY_OR_REVERSAL:977,IE_HASH_CHANGE:973 streams=s0:candidate_stream/pkts=1001/base=0/rssi=45.7/rank=2/zscore=23;s1:candidate_stream/pkts=977/base=0/rssi=56.4/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=25 dseq=-37 dtsf=62700 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-37 dtsf=89645 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-38 dtsf=30948 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=7 dseq=-38 dtsf=68171 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-39 dtsf=1261 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-39 dtsf=42913 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=25 dseq=-39 dtsf=73239 len=68->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 116 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2176 alerts=2263 baseline_alerts=0 monitor_alerts=2263 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:802,IE_LEN_CHANGE:730,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:269 top_features=IE_LEN_CHANGE:2150,SEQ_REPLAY_OR_REVERSAL:1075,IE_HASH_CHANGE:1071 streams=s0:candidate_stream/pkts=1101/base=0/rssi=46.2/rank=2/zscore=22;s1:candidate_stream/pkts=1075/base=0/rssi=56.5/rank=1/zscore=65
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=6 dseq=-40 dtsf=13651 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=25 dseq=-40 dtsf=41886 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-40 dtsf=91967 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=22 dseq=-41 dtsf=9871 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=24 dseq=-41 dtsf=78379 len=68->91
+[HIGH  ] 7c:c3:a1:a8:14:9f score=100 event=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=-41 dtsf=95287 len=68->91
+[MEDIUM] 7c:c3:a1:a8:14:9f score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=102400 len=91->91
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 126 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2371 alerts=2455 baseline_alerts=0 monitor_alerts=2455 rolling_score=100 severity=HIGH top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:875,IE_LEN_CHANGE:799,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:291 top_features=IE_LEN_CHANGE:2339,SEQ_REPLAY_OR_REVERSAL:1170,IE_HASH_CHANGE:1169 streams=s0:candidate_stream/pkts=1198/base=0/rssi=45.8/rank=2/zscore=21;s1:candidate_stream/pkts=1173/base=0/rssi=56.5/rank=1/zscore=65
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 126 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2469 alerts=2553 baseline_alerts=0 monitor_alerts=2553 rolling_score=44 severity=LOW top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:875,IE_LEN_CHANGE:799,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:291 top_features=IE_LEN_CHANGE:2339,IE_HASH_CHANGE:1267,ZERO_DAY_ROGUE_CANDIDATE:1194 streams=s0:candidate_stream/pkts=1198/base=0/rssi=45.8/rank=1/zscore=46;s1:candidate_stream/pkts=1271/base=0/rssi=56.6/rank=2/zscore=40
+
+[*] Detector stopped
+[final]
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2530 alerts=2614 baseline_alerts=0 monitor_alerts=2614 rolling_score=44 severity=LOW top_events=IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:875,IE_LEN_CHANGE:799,IE_LEN_CHANGE+SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+RSSI_SWING+ZERO_DAY_ROGUE_CANDIDATE:291 top_features=IE_LEN_CHANGE:2339,IE_HASH_CHANGE:1328,ZERO_DAY_ROGUE_CANDIDATE:1194 streams=s0:candidate_stream/pkts=1198/base=0/rssi=45.8/rank=1/zscore=46;s1:candidate_stream/pkts=1332/base=0/rssi=56.4/rank=2/zscore=40
+[suspect] 7c:c3:a1:a8:14:9f: 2 transmitters; SUSPECT is the transmitter at signal 46, running 126 s: beacons every 100.5 ms, not the interval it announces; repeated 20 probe responses without the retry flag

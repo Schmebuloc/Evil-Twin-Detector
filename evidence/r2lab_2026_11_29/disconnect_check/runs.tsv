@@ -1,0 +1,4 @@
+r001	ok	control	good_first	hostapd	120	162	610f2f1cd	r001_control_20261129T064256Z
+r002	ok	attack	good_first	hostapd	120	182	610f2f1cd	r002_attack_20261129T064538Z
+r003	ok	attack	simultaneous	hostapd	120	179	610f2f1cd	r003_attack_20261129T064840Z
+r004	ok	attack	evil_first	hostapd	120	182	610f2f1cd	r004_attack_20261129T065139Z

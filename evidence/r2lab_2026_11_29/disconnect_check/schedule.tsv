@@ -1,0 +1,4 @@
+r001 control 0 good_first hostapd 120
+r002 attack 1 good_first hostapd 120
+r003 attack 1 simultaneous hostapd 120
+r004 attack 1 evil_first hostapd 120

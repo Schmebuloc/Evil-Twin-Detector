@@ -1,0 +1,459 @@
+[*] Role map: GOOD=fit01 EVIL=fit03 DETECTOR=fit02 USER2=fit05 RUN_EVIL=1 EVIL_TOOL=hostapd TAKEOVER=0 ZERO_DAY=1 ACTIVE_CHALLENGE=1 CAPTURE_SECONDS=480
+[*] Cleanup nodes: fit01 fit03 fit02 fit05
+[*] Preparing local scripts in /home/evil-twin-detector/etd-probing...
+[*] Teleporting project files to all nodes...
+Warning: Permanently added 'fit05' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit01' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit03' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit01' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit03' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit05' (ED25519) to the list of known hosts.
+[+] Teleport complete!
+[*] Cleaning stale processes from previous runs...
+Warning: Permanently added 'fit01' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit01
+Warning: Permanently added 'fit03' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit03
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit02
+Warning: Permanently added 'fit05' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit05
+[+] Stale hostapd/detector processes cleared.
+[*] Reading legitimate AP hardware BSSID from fit01...
+Warning: Permanently added 'fit01' (ED25519) to the list of known hosts.
+[+] Legitimate AP BSSID will be 7c:c3:a1:a2:67:f5
+[*] Writing experiment metadata on fit02...
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[*] Compiling custom driver and arming Detector Node (fit02) in monitor mode...
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[*] Fixing Ubuntu package manager frontend...
+[*] Installing build prerequisites...
+[*] Downloading missing kernel source code (5.4.0)...
+[*] Extracting source code to root directory...
+[*] Injecting custom C files into the kernel tree...
+[*] Compiling the custom ath9k driver...
+make: Entering directory '/usr/src/linux-headers-5.4.0-73-generic'
+  CC [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/init.o
+  CC [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/recv.o
+  LD [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.o
+  Building modules, stage 2.
+  MODPOST 5 modules
+  LD [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
+make: Leaving directory '/usr/src/linux-headers-5.4.0-73-generic'
+[*] Tearing down default interfaces...
+[*] Unloading default ath9k driver...
+[*] Loading custom hardware module...
+[*] Setting detector node to passive monitor mode on channel 6...
+[+] Detector armed in monitor mode.
+[*] ZERO_DAY=1: START_ORDER=simultaneous
+[*] Starting Legitimate AP on fit01...
+[*] Starting Evil Twin AP on fit03 with EVIL_TOOL=hostapd and spoofed BSSID 7c:c3:a1:a2:67:f5...
+Warning: Permanently added 'fit01' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit03' (ED25519) to the list of known hosts.
+[*] Tearing down interfaces...
+[*] Resetting kernel drivers...
+[*] Tearing down interfaces...
+[*] Resetting kernel drivers...
+[*] Bringing up Good AP interface...
+[*] Bringing up Evil AP interface...
+Configuration file: /root/Evil-Twin-Detector/hostapd.conf
+Using interface atheros with hwaddr 7c:c3:a1:a2:67:f5 and ssid "Iliadis"
+Configuration file: /root/Evil-Twin-Detector/hostapd_evil.conf
+atheros: interface state UNINITIALIZED->ENABLED
+atheros: AP-ENABLED 
+[+] Good AP is broadcasting.
+Using interface atheros with hwaddr 7c:c3:a1:a2:67:f5 and ssid "Iliadis"
+atheros: interface state UNINITIALIZED->ENABLED
+atheros: AP-ENABLED 
+[+] Evil Twin AP is broadcasting as 7c:c3:a1:a2:67:f5.
+Warning: Permanently added 'fit01' (ED25519) to the list of known hosts.
+[*] ZERO_DAY=1: starting live detector after APs are already present...
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[+] Live detector is running.
+[*] ACTIVE_CHALLENGE=1: running probe challenge from fit05...
+Warning: Permanently added 'fit05' (ED25519) to the list of known hosts.
+[*] Active probe challenge starting: ssid=Iliadis iface=atheros freq=2437 rounds=360 interval=1s
+[*] This sends ordinary active scan probes; detector node remains passive.
+[*] Challenge round 1/360
+[*] Challenge round 2/360
+[*] Challenge round 3/360
+[*] Challenge round 4/360
+[*] Challenge round 5/360
+[*] Challenge round 6/360
+[*] Challenge round 7/360
+[*] Challenge round 8/360
+[*] Challenge round 9/360
+[*] Challenge round 10/360
+[*] Challenge round 11/360
+[*] Challenge round 12/360
+[*] Challenge round 13/360
+[*] Challenge round 14/360
+[*] Challenge round 15/360
+[*] Challenge round 16/360
+[*] Challenge round 17/360
+[*] Challenge round 18/360
+[*] Challenge round 19/360
+[*] Challenge round 20/360
+[*] Challenge round 21/360
+[*] Challenge round 22/360
+[*] Challenge round 23/360
+[*] Challenge round 24/360
+[*] Challenge round 25/360
+[*] Challenge round 26/360
+[*] Challenge round 27/360
+[*] Challenge round 28/360
+[*] Challenge round 29/360
+[*] Challenge round 30/360
+[*] Challenge round 31/360
+[*] Challenge round 32/360
+[*] Challenge round 33/360
+[*] Challenge round 34/360
+[*] Challenge round 35/360
+[*] Challenge round 36/360
+[*] Challenge round 37/360
+[*] Challenge round 38/360
+[*] Challenge round 39/360
+[*] Challenge round 40/360
+[*] Challenge round 41/360
+[*] Challenge round 42/360
+[*] Challenge round 43/360
+[*] Challenge round 44/360
+[*] Challenge round 45/360
+[*] Challenge round 46/360
+[*] Challenge round 47/360
+[*] Challenge round 48/360
+[*] Challenge round 49/360
+[*] Challenge round 50/360
+[*] Challenge round 51/360
+[*] Challenge round 52/360
+[*] Challenge round 53/360
+[*] Challenge round 54/360
+[*] Challenge round 55/360
+[*] Challenge round 56/360
+[*] Challenge round 57/360
+[*] Challenge round 58/360
+[*] Challenge round 59/360
+[*] Challenge round 60/360
+[*] Challenge round 61/360
+[*] Challenge round 62/360
+[*] Challenge round 63/360
+[*] Challenge round 64/360
+[*] Challenge round 65/360
+[*] Challenge round 66/360
+[*] Challenge round 67/360
+[*] Challenge round 68/360
+[*] Challenge round 69/360
+[*] Challenge round 70/360
+[*] Challenge round 71/360
+[*] Challenge round 72/360
+[*] Challenge round 73/360
+[*] Challenge round 74/360
+[*] Challenge round 75/360
+[*] Challenge round 76/360
+[*] Challenge round 77/360
+[*] Challenge round 78/360
+[*] Challenge round 79/360
+[*] Challenge round 80/360
+[*] Challenge round 81/360
+[*] Challenge round 82/360
+[*] Challenge round 83/360
+[*] Challenge round 84/360
+[*] Challenge round 85/360
+[*] Challenge round 86/360
+[*] Challenge round 87/360
+[*] Challenge round 88/360
+[*] Challenge round 89/360
+[*] Challenge round 90/360
+[*] Challenge round 91/360
+[*] Challenge round 92/360
+[*] Challenge round 93/360
+[*] Challenge round 94/360
+[*] Challenge round 95/360
+[*] Challenge round 96/360
+[*] Challenge round 97/360
+[*] Challenge round 98/360
+[*] Challenge round 99/360
+[*] Challenge round 100/360
+[*] Challenge round 101/360
+[*] Challenge round 102/360
+[*] Challenge round 103/360
+[*] Challenge round 104/360
+[*] Challenge round 105/360
+[*] Challenge round 106/360
+[*] Challenge round 107/360
+[*] Challenge round 108/360
+[*] Challenge round 109/360
+[*] Challenge round 110/360
+[*] Challenge round 111/360
+[*] Challenge round 112/360
+[*] Challenge round 113/360
+[*] Challenge round 114/360
+[*] Challenge round 115/360
+[*] Challenge round 116/360
+[*] Challenge round 117/360
+[*] Challenge round 118/360
+[*] Challenge round 119/360
+[*] Challenge round 120/360
+[*] Challenge round 121/360
+[*] Challenge round 122/360
+[*] Challenge round 123/360
+[*] Challenge round 124/360
+[*] Challenge round 125/360
+[*] Challenge round 126/360
+[*] Challenge round 127/360
+[*] Challenge round 128/360
+[*] Challenge round 129/360
+[*] Challenge round 130/360
+[*] Challenge round 131/360
+[*] Challenge round 132/360
+[*] Challenge round 133/360
+[*] Challenge round 134/360
+[*] Challenge round 135/360
+[*] Challenge round 136/360
+[*] Challenge round 137/360
+[*] Challenge round 138/360
+[*] Challenge round 139/360
+[*] Challenge round 140/360
+[*] Challenge round 141/360
+[*] Challenge round 142/360
+[*] Challenge round 143/360
+[*] Challenge round 144/360
+[*] Challenge round 145/360
+[*] Challenge round 146/360
+[*] Challenge round 147/360
+[*] Challenge round 148/360
+[*] Challenge round 149/360
+[*] Challenge round 150/360
+[*] Challenge round 151/360
+[*] Challenge round 152/360
+[*] Challenge round 153/360
+[*] Challenge round 154/360
+[*] Challenge round 155/360
+[*] Challenge round 156/360
+[*] Challenge round 157/360
+[*] Challenge round 158/360
+[*] Challenge round 159/360
+[*] Challenge round 160/360
+[*] Challenge round 161/360
+[*] Challenge round 162/360
+[*] Challenge round 163/360
+[*] Challenge round 164/360
+[*] Challenge round 165/360
+[*] Challenge round 166/360
+[*] Challenge round 167/360
+[*] Challenge round 168/360
+[*] Challenge round 169/360
+[*] Challenge round 170/360
+[*] Challenge round 171/360
+[*] Challenge round 172/360
+[*] Challenge round 173/360
+[*] Challenge round 174/360
+[*] Challenge round 175/360
+[*] Challenge round 176/360
+[*] Challenge round 177/360
+[*] Challenge round 178/360
+[*] Challenge round 179/360
+[*] Challenge round 180/360
+[*] Challenge round 181/360
+[*] Challenge round 182/360
+[*] Challenge round 183/360
+[*] Challenge round 184/360
+[*] Challenge round 185/360
+[*] Challenge round 186/360
+[*] Challenge round 187/360
+[*] Challenge round 188/360
+[*] Challenge round 189/360
+[*] Challenge round 190/360
+[*] Challenge round 191/360
+[*] Challenge round 192/360
+[*] Challenge round 193/360
+[*] Challenge round 194/360
+[*] Challenge round 195/360
+[*] Challenge round 196/360
+[*] Challenge round 197/360
+[*] Challenge round 198/360
+[*] Challenge round 199/360
+[*] Challenge round 200/360
+[*] Challenge round 201/360
+[*] Challenge round 202/360
+[*] Challenge round 203/360
+[*] Challenge round 204/360
+[*] Challenge round 205/360
+[*] Challenge round 206/360
+[*] Challenge round 207/360
+[*] Challenge round 208/360
+[*] Challenge round 209/360
+[*] Challenge round 210/360
+[*] Challenge round 211/360
+[*] Challenge round 212/360
+[*] Challenge round 213/360
+[*] Challenge round 214/360
+[*] Challenge round 215/360
+[*] Challenge round 216/360
+[*] Challenge round 217/360
+[*] Challenge round 218/360
+[*] Challenge round 219/360
+[*] Challenge round 220/360
+[*] Challenge round 221/360
+[*] Challenge round 222/360
+[*] Challenge round 223/360
+[*] Challenge round 224/360
+[*] Challenge round 225/360
+[*] Challenge round 226/360
+[*] Challenge round 227/360
+[*] Challenge round 228/360
+[*] Challenge round 229/360
+[*] Challenge round 230/360
+[*] Challenge round 231/360
+[*] Challenge round 232/360
+[*] Challenge round 233/360
+[*] Challenge round 234/360
+[*] Challenge round 235/360
+[*] Challenge round 236/360
+[*] Challenge round 237/360
+[*] Challenge round 238/360
+[*] Challenge round 239/360
+[*] Challenge round 240/360
+[*] Challenge round 241/360
+[*] Challenge round 242/360
+[*] Challenge round 243/360
+[*] Challenge round 244/360
+[*] Challenge round 245/360
+[*] Challenge round 246/360
+[*] Challenge round 247/360
+[*] Challenge round 248/360
+[*] Challenge round 249/360
+[*] Challenge round 250/360
+[*] Challenge round 251/360
+[*] Challenge round 252/360
+[*] Challenge round 253/360
+[*] Challenge round 254/360
+[*] Challenge round 255/360
+[*] Challenge round 256/360
+[*] Challenge round 257/360
+[*] Challenge round 258/360
+[*] Challenge round 259/360
+[*] Challenge round 260/360
+[*] Challenge round 261/360
+[*] Challenge round 262/360
+[*] Challenge round 263/360
+[*] Challenge round 264/360
+[*] Challenge round 265/360
+[*] Challenge round 266/360
+[*] Challenge round 267/360
+[*] Challenge round 268/360
+[*] Challenge round 269/360
+[*] Challenge round 270/360
+[*] Challenge round 271/360
+[*] Challenge round 272/360
+[*] Challenge round 273/360
+[*] Challenge round 274/360
+[*] Challenge round 275/360
+[*] Challenge round 276/360
+[*] Challenge round 277/360
+[*] Challenge round 278/360
+[*] Challenge round 279/360
+[*] Challenge round 280/360
+[*] Challenge round 281/360
+[*] Challenge round 282/360
+[*] Challenge round 283/360
+[*] Challenge round 284/360
+[*] Challenge round 285/360
+[*] Challenge round 286/360
+[*] Challenge round 287/360
+[*] Challenge round 288/360
+[*] Challenge round 289/360
+[*] Challenge round 290/360
+[*] Challenge round 291/360
+[*] Challenge round 292/360
+[*] Challenge round 293/360
+[*] Challenge round 294/360
+[*] Challenge round 295/360
+[*] Challenge round 296/360
+[*] Challenge round 297/360
+[*] Challenge round 298/360
+[*] Challenge round 299/360
+[*] Challenge round 300/360
+[*] Challenge round 301/360
+[*] Challenge round 302/360
+[*] Challenge round 303/360
+[*] Challenge round 304/360
+[*] Challenge round 305/360
+[*] Challenge round 306/360
+[*] Challenge round 307/360
+[*] Challenge round 308/360
+[*] Challenge round 309/360
+[*] Challenge round 310/360
+[*] Challenge round 311/360
+[*] Challenge round 312/360
+[*] Challenge round 313/360
+[*] Challenge round 314/360
+[*] Challenge round 315/360
+[*] Challenge round 316/360
+[*] Challenge round 317/360
+[*] Challenge round 318/360
+[*] Challenge round 319/360
+[*] Challenge round 320/360
+[*] Challenge round 321/360
+[*] Challenge round 322/360
+[*] Challenge round 323/360
+[*] Challenge round 324/360
+[*] Challenge round 325/360
+[*] Challenge round 326/360
+[*] Challenge round 327/360
+[*] Challenge round 328/360
+[*] Challenge round 329/360
+[*] Challenge round 330/360
+[*] Challenge round 331/360
+[*] Challenge round 332/360
+[*] Challenge round 333/360
+[*] Challenge round 334/360
+[*] Challenge round 335/360
+[*] Challenge round 336/360
+[*] Challenge round 337/360
+[*] Challenge round 338/360
+[*] Challenge round 339/360
+[*] Challenge round 340/360
+[*] Challenge round 341/360
+[*] Challenge round 342/360
+[*] Challenge round 343/360
+[*] Challenge round 344/360
+[*] Challenge round 345/360
+[*] Challenge round 346/360
+[*] Challenge round 347/360
+[*] Challenge round 348/360
+[*] Challenge round 349/360
+[*] Challenge round 350/360
+[*] Challenge round 351/360
+[*] Challenge round 352/360
+[*] Challenge round 353/360
+[*] Challenge round 354/360
+[*] Challenge round 355/360
+[*] Challenge round 356/360
+[*] Challenge round 357/360
+[*] Challenge round 358/360
+[*] Challenge round 359/360
+[*] Challenge round 360/360
+[+] Active probe challenge complete: 1080 of 1080 scans succeeded. Log: active_challenge.log
+[*] Fixed capture window: waiting 32s (480s total)...
+[*] Ground truth: stopping the Evil Twin, then recording 15s more...
+Warning: Permanently added 'fit03' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[*] Fixed capture window complete; stopping detector cleanly...
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[+] Timed detector CSV is ready.
+Warning: Permanently added 'fit02' (ED25519) to the list of known hosts.
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+
+=================================================
+[+] ZERO-DAY CAPTURE COMPLETE. EVIDENCE IS READY.
+[+] Detector log: ssh root@fit02 'tail -f /root/Evil-Twin-Detector/long_hostapd_r001_20261129T061927Z.log'
+[+] Detector CSV: ssh root@fit02 'tail -20 /root/Evil-Twin-Detector/long_hostapd_r001_20261129T061927Z.csv'
+[+] Experiment meta: ssh root@fit02 'cat /root/Evil-Twin-Detector/long_hostapd_r001_20261129T061927Z.meta.txt'
+[+] Challenge log: ssh root@fit05 'tail -40 /root/Evil-Twin-Detector/active_challenge.log'
+=================================================

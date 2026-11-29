@@ -1,0 +1,3 @@
+r001 attack 1 simultaneous hostapd 480
+r002 attack 1 good_first hostapd 480
+r003 attack 1 evil_first hostapd 480
