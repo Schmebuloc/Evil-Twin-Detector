@@ -7,6 +7,9 @@ The detector says that two transmitters share one identity. This step compares t
                      retry flag NOT set (a normal 802.11 retransmission sets that flag)
   3. extra names     a transmitter that answers probes under two or more network names, although it shares one BSSID
                      (an access point has one name per BSSID; "karma" attackers answer to whatever is asked)
+  4. disconnects     a transmitter that sends deauthentication or disassociation frames under the shared BSSID.
+                     These frames carry no timestamp, so each is matched to the transmitter with the nearest
+                     signal strength, and only when the two transmitters' signals differ enough to tell apart.
 A suspect is named only when exactly one transmitter shows such behaviour; otherwise the answer is "can't tell".
 Running time is reported but never decides: it was right in 3 and wrong in 3 of the identical-hostapd pilot runs,
 because it fails whenever the Evil Twin starts first.
@@ -30,6 +33,9 @@ MIN_REPEATS = 3           # sequence numbers sent more than once without the ret
 MIN_NAME_ANSWERS = 3      # answers before a network name counts, so one damaged frame cannot add a name
 # Sequence numbers wrap after 4096 frames, so an equal number only means "sent again" when it follows closely.
 REPEAT_WINDOW_US = 100000
+MIN_TEARDOWNS = 3         # deauth/disassoc frames before a transmitter counts as disconnecting clients
+MIN_SIGNAL_GAP = 4        # dB between the transmitters' median signals before frames are matched by signal
+TEARDOWN = ("deauth", "disassoc")
 TIME_UNIT_US = 1024
 
 
@@ -62,8 +68,25 @@ def transmitters(rows, bssid):
                            if any(b - a <= REPEAT_WINDOW_US for a, b in zip(times, times[1:]))),
             # Older CSVs have no ssid_hex column: they then count no names.
             "names": sum(1 for name, count in names.items() if name and count >= MIN_NAME_ANSWERS),
+            "signal": statistics.median(number(b["row"], "rssi") or 0 for b in beacons),
+            "teardowns": 0,
         })
+    attribute_teardowns(rows, bssid, found)
     return found
+
+
+def attribute_teardowns(rows, bssid, found):
+    """Give each deauth/disassoc frame sent as the AP to the transmitter with the nearest median signal."""
+    if len(found) < 2:
+        return
+    signals = sorted(t["signal"] for t in found)
+    if min(b - a for a, b in zip(signals, signals[1:])) < MIN_SIGNAL_GAP:
+        return  # too alike to say who sent them; the frames still count for the alarm elsewhere
+    for row in rows:
+        if row.get("frame_type") in TEARDOWN and row.get("bssid") == bssid and row.get("ta") == bssid:
+            rssi = number(row, "rssi")
+            if rssi is not None:
+                min(found, key=lambda t: abs(t["signal"] - rssi))["teardowns"] += 1
 
 
 def judge(found):
@@ -79,6 +102,8 @@ def judge(found):
             why.append("repeated {} probe responses without the retry flag".format(t["repeats"]))
         if t["names"] >= 2:
             why.append("answered probes under {} different network names".format(t["names"]))
+        if t["teardowns"] >= MIN_TEARDOWNS:
+            why.append("sent {} disconnect frames to clients".format(t["teardowns"]))
         if why:
             reasons[index] = why
     if len(reasons) == 1:
@@ -166,6 +191,18 @@ def self_test():
     assert run(old, new, named(10**9, ["aa"] * 3 + ["bb"] * 3)) == (1000, "behaviour")   # answers to a made-up name
     assert run(old, new, named(10**9, ["aa"] * 6)) == (None, "can't tell")               # one name
     assert run(old, new, named(10**9, ["aa"] * 5 + ["bb"])) == (None, "can't tell")      # one stray answer
+    def loud(rows, rssi):
+        return [dict(row, rssi=str(rssi)) for row in rows]
+
+    def kicks(rssi, ta="x", count=3):
+        return [{"frame_type": "deauth", "tsf": str(2 * 10**6 + n), "beacon_ts": "0", "bssid": "x", "ta": ta,
+                 "ra": "c", "rssi": str(rssi), "wall_time": "2.0"} for n in range(count)]
+
+    near, far = loud(old, 55), loud(new, 40)
+    assert run(near, far, kicks(54)) == (1000, "behaviour")                           # disconnects, matched by signal
+    assert run(near, far, kicks(54, count=2)) == (None, "can't tell")                 # too few
+    assert run(near, far, kicks(54, ta="c")) == (None, "can't tell")                  # sent by a client, not as the AP
+    assert run(near, loud(new, 53), kicks(54)) == (None, "can't tell")                # signals too alike to attribute
     assert run(old) == (None, "one transmitter")
     assert run(radio(10**9, 100400), radio(5 * 10**7, 100400, offset=50000)) == (None, "can't tell")
     # Scoring: B stops at t=20 s, A continues, so naming B is right.

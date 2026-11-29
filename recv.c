@@ -1009,12 +1009,22 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 	/* --- WIDS EVIL TWIN HOOK START --- */
 	if (ieee80211_is_beacon(hdr->frame_control) ||
 	    ieee80211_is_probe_resp(hdr->frame_control) ||
-	    ieee80211_is_probe_req(hdr->frame_control)) {
+	    ieee80211_is_probe_req(hdr->frame_control) ||
+	    ieee80211_is_deauth(hdr->frame_control) ||
+	    ieee80211_is_disassoc(hdr->frame_control)) {
 		u16 seq = le16_to_cpu(hdr->seq_ctrl) >> 4;
 		struct wids_beacon_fp fp;
 		bool is_probe_resp = ieee80211_is_probe_resp(hdr->frame_control);
 		bool is_probe_req = ieee80211_is_probe_req(hdr->frame_control);
-		const char *frame_type = is_probe_req ? "PROBE_REQ" :
+		/* A teardown frame (deauth/disassoc) carries only a 2-byte reason code,
+		 * not an SSID or TSF: an evil twin that kicks clients toward itself
+		 * sends these under the shared BSSID, which a legitimate AP rarely does.
+		 */
+		bool is_teardown = ieee80211_is_deauth(hdr->frame_control) ||
+				    ieee80211_is_disassoc(hdr->frame_control);
+		const char *frame_type = ieee80211_is_deauth(hdr->frame_control) ? "DEAUTH" :
+					 ieee80211_is_disassoc(hdr->frame_control) ? "DISASSOC" :
+					 is_probe_req ? "PROBE_REQ" :
 					 is_probe_resp ? "PROBE_RESP" : "BEACON";
 		const struct ieee80211_mgmt *mgmt = (const void *)hdr;
 		const u8 *frame = (const u8 *)hdr;
@@ -1028,19 +1038,22 @@ static int ath9k_rx_skb_preprocess(struct ath_softc *sc,
 		int ssid_len = 0;
 		u64 beacon_ts = 0;
 
-		if (is_probe_req)
+		if (is_probe_req || is_teardown)
 			memset(&fp, 0, sizeof(fp));
 		else
 			wids_extract_beacon_fp(hdr, body_len, is_probe_resp, &fp);
-		/* The SSID is the first element (id 0) of all three frame types. */
-		if (body_len >= ssid_at + 2 && frame[ssid_at] == WLAN_EID_SSID &&
+		/* The SSID is the first element (id 0) of beacons and probes; a
+		 * teardown frame has no such element and ssid_at does not apply to it.
+		 */
+		if (!is_teardown &&
+		    body_len >= ssid_at + 2 && frame[ssid_at] == WLAN_EID_SSID &&
 		    frame[ssid_at + 1] <= IEEE80211_MAX_SSID_LEN &&
 		    ssid_at + 2 + frame[ssid_at + 1] <= body_len)
 			ssid_len = frame[ssid_at + 1];
 		/* Timestamp written by the transmitting AP (its TSF, in us).
 		 * Same offset in beacons and probe responses; 0 if absent.
 		 */
-		if (!is_probe_req &&
+		if (!is_probe_req && !is_teardown &&
 		    body_len >= offsetof(struct ieee80211_mgmt, u.beacon.variable))
 			beacon_ts = le64_to_cpu(mgmt->u.beacon.timestamp);
 		send_telemetry_to_python(rx_status->mactime, seq, hdr->addr3,

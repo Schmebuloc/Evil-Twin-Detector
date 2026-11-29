@@ -1141,8 +1141,8 @@ def write_csv_row(
 
 
 def write_probe_request_csv_row(writer, now, sample):
-    """Requests come from clients, not from the monitored AP: record them, never score them."""
-    row = {"wall_time": "{:.6f}".format(now), "frame_type": "probe_req"}
+    """Probe requests and deauth/disassoc frames: recorded, never scored by the detection model."""
+    row = {"wall_time": "{:.6f}".format(now), "frame_type": sample.get("frame_type") or "probe_req"}
     for name in ("bssid", "seq", "tsf", "frame_len", "rssi", "noise", "rx_ns", "ta", "hw_rate", "retry", "ra", "ssid_hex"):
         row[name] = sample.get(name)
     writer.writerow(row)
@@ -1201,7 +1201,7 @@ def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, event
 def remember_frame(buffers, sample):
     """Keep recent frames per BSSID in the text form suspect.py reads from a CSV."""
     row = {"frame_type": sample.get("frame_type") or "beacon"}
-    for name in ("bssid", "tsf", "beacon_ts", "beacon_interval", "seq", "ra", "retry", "rssi", "ssid_hex"):
+    for name in ("bssid", "tsf", "beacon_ts", "beacon_interval", "seq", "ra", "ta", "retry", "rssi", "ssid_hex"):
         value = sample.get(name)
         row[name] = "" if value is None else str(value)
     buffers.setdefault(sample["bssid"], deque(maxlen=SUSPECT_FRAMES)).append(row)
@@ -1273,6 +1273,14 @@ def detect(args):
                 if csv_writer and args.include_probe_responses:
                     write_probe_request_csv_row(csv_writer, time.time(), sample)
                     csv_handle.flush()
+                continue
+            if sample.get("frame_type") in ("deauth", "disassoc"):
+                # Rare, so always recorded; suspect.py matches them to a transmitter by signal strength.
+                if should_process_bssid(sample["bssid"], target_bssids, args):
+                    if csv_writer:
+                        write_probe_request_csv_row(csv_writer, time.time(), sample)
+                        csv_handle.flush()
+                    remember_frame(recent_frames, sample)
                 continue
             if not should_process_frame(sample, args):
                 continue

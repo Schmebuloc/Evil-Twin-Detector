@@ -253,7 +253,7 @@ def load_rows(path, target_bssid):
             bssid = (row.get("bssid") or "").lower()
             if target and bssid != target:
                 continue
-            if row.get("frame_type") == "probe_req":  # client frames, only used by probe_profile.py
+            if row.get("frame_type") in ("probe_req", "deauth", "disassoc"):  # not AP beacons; used by probe_profile.py and suspect.py
                 continue
             rows.append(row)
         return rows
