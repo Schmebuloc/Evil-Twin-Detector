@@ -28,6 +28,8 @@ MIN_BEACONS = 50          # fewer frames than this do not count as a transmitter
 TIMING_TOLERANCE = 0.005  # share of the announced beacon interval
 MIN_REPEATS = 3           # sequence numbers sent more than once without the retry flag
 MIN_NAME_ANSWERS = 3      # answers before a network name counts, so one damaged frame cannot add a name
+# Sequence numbers wrap after 4096 frames, so an equal number only means "sent again" when it follows closely.
+REPEAT_WINDOW_US = 100000
 TIME_UNIT_US = 1024
 
 
@@ -45,9 +47,10 @@ def transmitters(rows, bssid):
             continue
         step = statistics.median(b["stamp"] - a["stamp"] for a, b in zip(beacons, beacons[1:]))
         announced = number(beacons[0]["row"], "beacon_interval") * TIME_UNIT_US
-        copies = collections.Counter(
-            (f["row"].get("seq"), f["row"].get("ra")) for f in group
-            if f["row"].get("frame_type") == "probe_resp" and number(f["row"], "retry") == 0)
+        copies = collections.defaultdict(list)
+        for f in group:
+            if f["row"].get("frame_type") == "probe_resp" and number(f["row"], "retry") == 0:
+                copies[(f["row"].get("seq"), f["row"].get("ra"))].append(f["rx"])
         names = collections.Counter(
             f["row"].get("ssid_hex") for f in group if f["row"].get("frame_type") == "probe_resp")
         found.append({
@@ -55,7 +58,8 @@ def transmitters(rows, bssid):
             "age_at_start_s": beacons[0]["stamp"] / 1e6,
             "interval_us": step,
             "timing_off": abs(step - announced) / announced > TIMING_TOLERANCE,
-            "repeats": sum(1 for count in copies.values() if count > 1),
+            "repeats": sum(1 for times in map(sorted, copies.values())
+                           if any(b - a <= REPEAT_WINDOW_US for a, b in zip(times, times[1:]))),
             # Older CSVs have no ssid_hex column: they then count no names.
             "names": sum(1 for name, count in names.items() if name and count >= MIN_NAME_ANSWERS),
         })
@@ -156,6 +160,9 @@ def self_test():
     assert run(old, new, answers(10**9, repeated)) == (1000, "behaviour")
     assert run(old, new, answers(10**9, repeated, retry="1")) == (None, "can't tell")  # normal retransmissions
     assert run(old, new, answers(10**9, [1, 1, 2, 3, 4])) == (None, "can't tell")      # a single repeat
+    later = [dict(row, tsf=str(int(row["tsf"]) + 10**7), beacon_ts=str(int(row["beacon_ts"]) + 10**7))
+             for row in answers(10**9, [1, 2, 3])]
+    assert run(old, new, answers(10**9, [1, 2, 3]), later) == (None, "can't tell")      # numbers reused after wrapping
     assert run(old, new, named(10**9, ["aa"] * 3 + ["bb"] * 3)) == (1000, "behaviour")   # answers to a made-up name
     assert run(old, new, named(10**9, ["aa"] * 6)) == (None, "can't tell")               # one name
     assert run(old, new, named(10**9, ["aa"] * 5 + ["bb"])) == (None, "can't tell")      # one stray answer

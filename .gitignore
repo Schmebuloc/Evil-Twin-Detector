@@ -5,3 +5,4 @@ Token.txt
 *.pem
 .claude-flow/
 campaigns/
+__pycache__/
