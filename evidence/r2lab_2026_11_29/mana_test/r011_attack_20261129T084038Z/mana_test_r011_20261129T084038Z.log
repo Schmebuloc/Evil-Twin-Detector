@@ -1,0 +1,183 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 7c:c3:a1:a2:67:f5
+[*] CSV evidence log: mana_test_r011_20261129T084038Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 7c:c3:a1:a2:67:f5 baseline_len=91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=SEQ_REPLAY_OR_REVERSAL+NEW_BEACON_STREAM dseq=0 dtsf=72120 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL dseq=0 dtsf=73027 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=0 dtsf=72120 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE dseq=0 dtsf=72123 len=91->91
+[verdict] EVIL_TWIN_DETECTED bssid=7c:c3:a1:a2:67:f5 monitor_alerts=10 rolling_score=88 top_events=IE_HASH_CHANGE:4,SEQ_REPLAY_OR_REVERSAL:2,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:2 top_features=SEQ_REPLAY_OR_REVERSAL:6,IE_HASH_CHANGE:6,ZERO_DAY_ROGUE_CANDIDATE:3 top_candidate=s1/rank=1/score=40/clock_rms=1.61us/clock_skew=-17.95ppm/reasons=sequence_conflicts streams=s0:candidate_stream/pkts=9/base=0/rssi=57.1/rank=2/zscore=0;s1:candidate_stream/pkts=7/base=0/rssi=61.4/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=30284 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=72114 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=72110 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=6 dseq=1 dtsf=30291 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=72100 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=72101 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 80 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE dseq=0 dtsf=72100 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=1 dtsf=72096 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=2 dseq=0 dtsf=72093 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=72092 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=72091 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=195 alerts=181 baseline_alerts=0 monitor_alerts=181 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:84,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:36,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:36 top_features=IE_HASH_CHANGE:140,ZERO_DAY_ROGUE_CANDIDATE:91,SEQ_REPLAY_OR_REVERSAL:78 streams=s0:candidate_stream/pkts=100/base=0/rssi=57.3/rank=2/zscore=15;s1:candidate_stream/pkts=95/base=0/rssi=60.9/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=6 dseq=2 dtsf=30318 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=72082 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=72080 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=72080 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=72069 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=72069 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30331 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=72068 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=72060 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=72059 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30345 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=72056 len=91->91
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=390 alerts=376 baseline_alerts=0 monitor_alerts=376 rolling_score=98 severity=HIGH top_events=IE_HASH_CHANGE:181,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:76,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:68 top_features=IE_HASH_CHANGE:286,ZERO_DAY_ROGUE_CANDIDATE:180,SEQ_REPLAY_OR_REVERSAL:159 streams=s0:candidate_stream/pkts=206/base=0/rssi=57.8/rank=2/zscore=18;s1:candidate_stream/pkts=184/base=0/rssi=60.9/rank=1/zscore=40
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=72047 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=8 dseq=0 dtsf=72047 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=5 dseq=1 dtsf=30357 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=72044 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=72037 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=9 dseq=0 dtsf=72033 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=6 dseq=1 dtsf=30369 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=72027 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=72027 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=72022 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=586 alerts=572 baseline_alerts=0 monitor_alerts=572 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:279,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:112,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:96 top_features=IE_HASH_CHANGE:433,ZERO_DAY_ROGUE_CANDIDATE:271,SEQ_REPLAY_OR_REVERSAL:230 streams=s0:candidate_stream/pkts=311/base=0/rssi=57.5/rank=2/zscore=18;s1:candidate_stream/pkts=275/base=0/rssi=61.0/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=2 dtsf=30382 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=72013 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=72009 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=72004 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71997 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=30408 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=71993 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71987 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=782 alerts=768 baseline_alerts=0 monitor_alerts=768 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:377,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:157,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:136 top_features=IE_HASH_CHANGE:580,ZERO_DAY_ROGUE_CANDIDATE:368,SEQ_REPLAY_OR_REVERSAL:316 streams=s0:candidate_stream/pkts=410/base=0/rssi=57.1/rank=2/zscore=17;s1:candidate_stream/pkts=372/base=0/rssi=61.1/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30420 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71980 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71975 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71967 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30433 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71962 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71960 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71955 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=2 dtsf=30447 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71951 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71948 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71946 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=978 alerts=964 baseline_alerts=0 monitor_alerts=964 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:475,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:198,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:177 top_features=IE_HASH_CHANGE:727,ZERO_DAY_ROGUE_CANDIDATE:462,SEQ_REPLAY_OR_REVERSAL:402 streams=s0:candidate_stream/pkts=512/base=0/rssi=57.3/rank=2/zscore=17;s1:candidate_stream/pkts=466/base=0/rssi=61.0/rank=1/zscore=40
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71940 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30461 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71935 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71932 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71926 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30478 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71920 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71917 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71916 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30492 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71908 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1174 alerts=1160 baseline_alerts=0 monitor_alerts=1160 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:573,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:239,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:216 top_features=IE_HASH_CHANGE:874,ZERO_DAY_ROGUE_CANDIDATE:552,SEQ_REPLAY_OR_REVERSAL:490 streams=s0:candidate_stream/pkts=618/base=0/rssi=57.3/rank=2/zscore=17;s1:candidate_stream/pkts=556/base=0/rssi=60.9/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71733 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=71902 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71896 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30504 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=71891 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71890 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71886 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30520 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=10 dseq=0 dtsf=71880 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=71870 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71867 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1370 alerts=1356 baseline_alerts=0 monitor_alerts=1356 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:671,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:282,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:252 top_features=IE_HASH_CHANGE:1021,ZERO_DAY_ROGUE_CANDIDATE:645,SEQ_REPLAY_OR_REVERSAL:574 streams=s0:candidate_stream/pkts=721/base=0/rssi=56.8/rank=2/zscore=17;s1:candidate_stream/pkts=649/base=0/rssi=61.1/rank=1/zscore=40
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=71859 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71853 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=71848 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71843 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=71837 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71831 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1566 alerts=1552 baseline_alerts=0 monitor_alerts=1552 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:769,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:331,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:293 top_features=IE_HASH_CHANGE:1168,ZERO_DAY_ROGUE_CANDIDATE:743,SEQ_REPLAY_OR_REVERSAL:664 streams=s0:candidate_stream/pkts=819/base=0/rssi=56.8/rank=2/zscore=17;s1:candidate_stream/pkts=747/base=0/rssi=61.4/rank=1/zscore=40
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=71821 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE dseq=1 dtsf=30579 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71815 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71812 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30595 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71807 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71798 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71793 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30608 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71786 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1762 alerts=1748 baseline_alerts=0 monitor_alerts=1748 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:867,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:372,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:334 top_features=IE_HASH_CHANGE:1315,ZERO_DAY_ROGUE_CANDIDATE:841,SEQ_REPLAY_OR_REVERSAL:746 streams=s0:candidate_stream/pkts=917/base=0/rssi=57.3/rank=2/zscore=16;s1:candidate_stream/pkts=845/base=0/rssi=61.1/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=2 dseq=0 dtsf=71781 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71781 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=2 dtsf=30622 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71774 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71768 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71768 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=2 dtsf=30639 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71761 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71756 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=2 dseq=0 dtsf=71754 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=71749 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=2 dseq=1 dtsf=30653 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=1958 alerts=1944 baseline_alerts=0 monitor_alerts=1944 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:965,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:414,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:376 top_features=IE_HASH_CHANGE:1462,ZERO_DAY_ROGUE_CANDIDATE:932,SEQ_REPLAY_OR_REVERSAL:837 streams=s0:candidate_stream/pkts=1022/base=0/rssi=57.7/rank=2/zscore=16;s1:candidate_stream/pkts=936/base=0/rssi=61.1/rank=1/zscore=40
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71743 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71739 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71737 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30667 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=71732 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71724 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71723 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=30681 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=71715 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71709 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 45 event=SEQ_REPLAY_OR_REVERSAL repeats=3 dseq=0 dtsf=71705 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=11 dseq=0 dtsf=71707 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=2154 alerts=2140 baseline_alerts=0 monitor_alerts=2140 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:1063,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:455,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:410 top_features=IE_HASH_CHANGE:1609,ZERO_DAY_ROGUE_CANDIDATE:1022,SEQ_REPLAY_OR_REVERSAL:920 streams=s0:candidate_stream/pkts=1128/base=0/rssi=57.8/rank=2/zscore=17;s1:candidate_stream/pkts=1026/base=0/rssi=61.2/rank=1/zscore=40
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=14 dseq=0 dtsf=71701 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71692 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=71685 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=13 dseq=0 dtsf=71679 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score=100 event=SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=0 dtsf=71674 len=91->91
+[HIGH  ] 7c:c3:a1:a2:67:f5 score= 75 event=SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE repeats=12 dseq=0 dtsf=71667 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=3 dseq=1 dtsf=102398 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=2346 alerts=2332 baseline_alerts=0 monitor_alerts=2332 rolling_score=100 severity=HIGH top_events=IE_HASH_CHANGE:1157,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:502,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:450 top_features=IE_HASH_CHANGE:1752,ZERO_DAY_ROGUE_CANDIDATE:1120,SEQ_REPLAY_OR_REVERSAL:1007 streams=s0:candidate_stream/pkts=1222/base=0/rssi=57.0/rank=2/zscore=16;s1:candidate_stream/pkts=1124/base=0/rssi=61.5/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=1 dtsf=102401 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=2 dtsf=102400 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=1 dtsf=102399 len=91->91
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=2444 alerts=2430 baseline_alerts=0 monitor_alerts=2430 rolling_score=88 severity=HIGH top_events=IE_HASH_CHANGE:1157,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:502,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:450 top_features=IE_HASH_CHANGE:1801,ZERO_DAY_ROGUE_CANDIDATE:1218,SEQ_REPLAY_OR_REVERSAL:1007 streams=s0:candidate_stream/pkts=1222/base=0/rssi=57.0/rank=2/zscore=16;s1:candidate_stream/pkts=1222/base=0/rssi=61.6/rank=1/zscore=40
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=2 dtsf=102399 len=91->91
+[MEDIUM] 7c:c3:a1:a2:67:f5 score= 65 event=IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE repeats=15 dseq=1 dtsf=102401 len=91->91
+
+[*] Detector stopped
+[final]
+[summary]
+  7c:c3:a1:a2:67:f5 phase=MONITOR packets=2502 alerts=2488 baseline_alerts=0 monitor_alerts=2488 rolling_score=88 severity=HIGH top_events=IE_HASH_CHANGE:1157,SEQ_REPLAY_OR_REVERSAL+IE_HASH_CHANGE+ZERO_DAY_ROGUE_CANDIDATE:502,SEQ_REPLAY_OR_REVERSAL+ZERO_DAY_ROGUE_CANDIDATE:450 top_features=IE_HASH_CHANGE:1830,ZERO_DAY_ROGUE_CANDIDATE:1276,SEQ_REPLAY_OR_REVERSAL:1007 streams=s0:candidate_stream/pkts=1222/base=0/rssi=57.0/rank=2/zscore=16;s1:candidate_stream/pkts=1280/base=0/rssi=61.6/rank=1/zscore=40
+[suspect] 7c:c3:a1:a2:67:f5: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.

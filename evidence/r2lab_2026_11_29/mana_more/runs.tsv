@@ -1,0 +1,6 @@
+r001	ok	attack	good_first	mana	120	185	70e08afa0-dirty	r001_attack_20261129T094512Z
+r002	ok	attack	simultaneous	mana	120	181	70e08afa0-dirty	r002_attack_20261129T094816Z
+r003	ok	attack	evil_first	mana	120	184	70e08afa0-dirty	r003_attack_20261129T095117Z
+r004	ok	control	good_first	hostapd	120	162	70e08afa0-dirty	r004_control_20261129T095421Z
+r005	ok	attack	good_first	mana	120	184	70e08afa0-dirty	r005_attack_20261129T095703Z
+r006	failed	attack	simultaneous	mana	120	8123	70e08afa0-dirty	r006_attack_20261129T100007Z

@@ -1,0 +1,13 @@
+r001 attack 1 simultaneous hostapd 120
+r002 attack 1 evil_first mana 120
+r003 attack 1 simultaneous mana 120
+r004 attack 1 good_first hostapd 120
+r005 control 0 good_first hostapd 120
+r006 attack 1 good_first mana 120
+r007 attack 1 evil_first hostapd 120
+r008 attack 1 good_first hostapd 120
+r009 attack 1 good_first mana 120
+r010 attack 1 evil_first hostapd 120
+r011 attack 1 simultaneous hostapd 120
+r012 attack 1 simultaneous mana 120
+r013 attack 1 evil_first mana 120

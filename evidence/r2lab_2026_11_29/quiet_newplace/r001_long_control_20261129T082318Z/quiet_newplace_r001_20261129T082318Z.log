@@ -1,0 +1,309 @@
+[*] Live Detector starting
+[*] Netlink protocol: 31, multicast group: 1
+[*] Target BSSID filter: 7c:c3:a1:a8:14:9f
+[*] CSV evidence log: quiet_newplace_r001_20261129T082318Z.csv
+[*] Alert cooldown: 3.0s, summary interval: 10.0s, baseline: 0.0s, zero_day: True
+[new] 7c:c3:a1:a8:14:9f baseline_len=91
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=98 alerts=45 baseline_alerts=0 monitor_alerts=45 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:45 top_features=IE_HASH_CHANGE:45 streams=s0:candidate_stream/pkts=98/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=196 alerts=94 baseline_alerts=0 monitor_alerts=94 rolling_score=22 severity=LOW top_events=IE_HASH_CHANGE:94 top_features=IE_HASH_CHANGE:94 streams=s0:candidate_stream/pkts=196/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=293 alerts=190 baseline_alerts=0 monitor_alerts=190 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:190 top_features=IE_HASH_CHANGE:190 streams=s0:candidate_stream/pkts=293/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=391 alerts=288 baseline_alerts=0 monitor_alerts=288 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:288 top_features=IE_HASH_CHANGE:288 streams=s0:candidate_stream/pkts=391/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=489 alerts=386 baseline_alerts=0 monitor_alerts=386 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:386 top_features=IE_HASH_CHANGE:386 streams=s0:candidate_stream/pkts=489/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=587 alerts=484 baseline_alerts=0 monitor_alerts=484 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:484 top_features=IE_HASH_CHANGE:484 streams=s0:candidate_stream/pkts=587/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=685 alerts=582 baseline_alerts=0 monitor_alerts=582 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:582 top_features=IE_HASH_CHANGE:582 streams=s0:candidate_stream/pkts=685/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=783 alerts=680 baseline_alerts=0 monitor_alerts=680 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:680 top_features=IE_HASH_CHANGE:680 streams=s0:candidate_stream/pkts=783/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=881 alerts=778 baseline_alerts=0 monitor_alerts=778 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:778 top_features=IE_HASH_CHANGE:778 streams=s0:candidate_stream/pkts=881/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=979 alerts=876 baseline_alerts=0 monitor_alerts=876 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:876 top_features=IE_HASH_CHANGE:876 streams=s0:candidate_stream/pkts=979/base=0/rssi=56.3
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1077 alerts=974 baseline_alerts=0 monitor_alerts=974 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:974 top_features=IE_HASH_CHANGE:974 streams=s0:candidate_stream/pkts=1077/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1175 alerts=1072 baseline_alerts=0 monitor_alerts=1072 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1072 top_features=IE_HASH_CHANGE:1072 streams=s0:candidate_stream/pkts=1175/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1273 alerts=1170 baseline_alerts=0 monitor_alerts=1170 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1170 top_features=IE_HASH_CHANGE:1170 streams=s0:candidate_stream/pkts=1273/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1371 alerts=1268 baseline_alerts=0 monitor_alerts=1268 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1268 top_features=IE_HASH_CHANGE:1268 streams=s0:candidate_stream/pkts=1371/base=0/rssi=56.3
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1469 alerts=1366 baseline_alerts=0 monitor_alerts=1366 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1366 top_features=IE_HASH_CHANGE:1366 streams=s0:candidate_stream/pkts=1469/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1567 alerts=1464 baseline_alerts=0 monitor_alerts=1464 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1464 top_features=IE_HASH_CHANGE:1464 streams=s0:candidate_stream/pkts=1567/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1665 alerts=1562 baseline_alerts=0 monitor_alerts=1562 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1562 top_features=IE_HASH_CHANGE:1562 streams=s0:candidate_stream/pkts=1665/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1763 alerts=1660 baseline_alerts=0 monitor_alerts=1660 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1660 top_features=IE_HASH_CHANGE:1660 streams=s0:candidate_stream/pkts=1763/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1861 alerts=1758 baseline_alerts=0 monitor_alerts=1758 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1758 top_features=IE_HASH_CHANGE:1758 streams=s0:candidate_stream/pkts=1861/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=1959 alerts=1856 baseline_alerts=0 monitor_alerts=1856 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1856 top_features=IE_HASH_CHANGE:1856 streams=s0:candidate_stream/pkts=1959/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2057 alerts=1954 baseline_alerts=0 monitor_alerts=1954 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:1954 top_features=IE_HASH_CHANGE:1954 streams=s0:candidate_stream/pkts=2057/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2155 alerts=2052 baseline_alerts=0 monitor_alerts=2052 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2052 top_features=IE_HASH_CHANGE:2052 streams=s0:candidate_stream/pkts=2155/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2253 alerts=2150 baseline_alerts=0 monitor_alerts=2150 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2150 top_features=IE_HASH_CHANGE:2150 streams=s0:candidate_stream/pkts=2253/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2351 alerts=2248 baseline_alerts=0 monitor_alerts=2248 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2248 top_features=IE_HASH_CHANGE:2248 streams=s0:candidate_stream/pkts=2351/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2449 alerts=2346 baseline_alerts=0 monitor_alerts=2346 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2346 top_features=IE_HASH_CHANGE:2346 streams=s0:candidate_stream/pkts=2449/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2547 alerts=2444 baseline_alerts=0 monitor_alerts=2444 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2444 top_features=IE_HASH_CHANGE:2444 streams=s0:candidate_stream/pkts=2547/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2645 alerts=2542 baseline_alerts=0 monitor_alerts=2542 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2542 top_features=IE_HASH_CHANGE:2542 streams=s0:candidate_stream/pkts=2645/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2743 alerts=2640 baseline_alerts=0 monitor_alerts=2640 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2640 top_features=IE_HASH_CHANGE:2640 streams=s0:candidate_stream/pkts=2743/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2841 alerts=2738 baseline_alerts=0 monitor_alerts=2738 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2738 top_features=IE_HASH_CHANGE:2738 streams=s0:candidate_stream/pkts=2841/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=2939 alerts=2836 baseline_alerts=0 monitor_alerts=2836 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2836 top_features=IE_HASH_CHANGE:2836 streams=s0:candidate_stream/pkts=2939/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3037 alerts=2934 baseline_alerts=0 monitor_alerts=2934 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:2934 top_features=IE_HASH_CHANGE:2934 streams=s0:candidate_stream/pkts=3037/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3135 alerts=3032 baseline_alerts=0 monitor_alerts=3032 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3032 top_features=IE_HASH_CHANGE:3032 streams=s0:candidate_stream/pkts=3135/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3233 alerts=3130 baseline_alerts=0 monitor_alerts=3130 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3130 top_features=IE_HASH_CHANGE:3130 streams=s0:candidate_stream/pkts=3233/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3331 alerts=3228 baseline_alerts=0 monitor_alerts=3228 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3228 top_features=IE_HASH_CHANGE:3228 streams=s0:candidate_stream/pkts=3331/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3429 alerts=3326 baseline_alerts=0 monitor_alerts=3326 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3326 top_features=IE_HASH_CHANGE:3326 streams=s0:candidate_stream/pkts=3429/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3527 alerts=3424 baseline_alerts=0 monitor_alerts=3424 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3424 top_features=IE_HASH_CHANGE:3424 streams=s0:candidate_stream/pkts=3527/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3625 alerts=3522 baseline_alerts=0 monitor_alerts=3522 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3522 top_features=IE_HASH_CHANGE:3522 streams=s0:candidate_stream/pkts=3625/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3723 alerts=3620 baseline_alerts=0 monitor_alerts=3620 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3620 top_features=IE_HASH_CHANGE:3620 streams=s0:candidate_stream/pkts=3723/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3821 alerts=3718 baseline_alerts=0 monitor_alerts=3718 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3718 top_features=IE_HASH_CHANGE:3718 streams=s0:candidate_stream/pkts=3821/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=3919 alerts=3816 baseline_alerts=0 monitor_alerts=3816 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3816 top_features=IE_HASH_CHANGE:3816 streams=s0:candidate_stream/pkts=3919/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4017 alerts=3914 baseline_alerts=0 monitor_alerts=3914 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:3914 top_features=IE_HASH_CHANGE:3914 streams=s0:candidate_stream/pkts=4017/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4115 alerts=4012 baseline_alerts=0 monitor_alerts=4012 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4012 top_features=IE_HASH_CHANGE:4012 streams=s0:candidate_stream/pkts=4115/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4213 alerts=4110 baseline_alerts=0 monitor_alerts=4110 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4110 top_features=IE_HASH_CHANGE:4110 streams=s0:candidate_stream/pkts=4213/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4311 alerts=4208 baseline_alerts=0 monitor_alerts=4208 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4208 top_features=IE_HASH_CHANGE:4208 streams=s0:candidate_stream/pkts=4311/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4409 alerts=4306 baseline_alerts=0 monitor_alerts=4306 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4306 top_features=IE_HASH_CHANGE:4306 streams=s0:candidate_stream/pkts=4409/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4507 alerts=4404 baseline_alerts=0 monitor_alerts=4404 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4404 top_features=IE_HASH_CHANGE:4404 streams=s0:candidate_stream/pkts=4507/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4605 alerts=4502 baseline_alerts=0 monitor_alerts=4502 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4502 top_features=IE_HASH_CHANGE:4502 streams=s0:candidate_stream/pkts=4605/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4703 alerts=4600 baseline_alerts=0 monitor_alerts=4600 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4600 top_features=IE_HASH_CHANGE:4600 streams=s0:candidate_stream/pkts=4703/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4801 alerts=4698 baseline_alerts=0 monitor_alerts=4698 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4698 top_features=IE_HASH_CHANGE:4698 streams=s0:candidate_stream/pkts=4801/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4899 alerts=4796 baseline_alerts=0 monitor_alerts=4796 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4796 top_features=IE_HASH_CHANGE:4796 streams=s0:candidate_stream/pkts=4899/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=4997 alerts=4894 baseline_alerts=0 monitor_alerts=4894 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4894 top_features=IE_HASH_CHANGE:4894 streams=s0:candidate_stream/pkts=4997/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5095 alerts=4992 baseline_alerts=0 monitor_alerts=4992 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:4992 top_features=IE_HASH_CHANGE:4992 streams=s0:candidate_stream/pkts=5095/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5193 alerts=5090 baseline_alerts=0 monitor_alerts=5090 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5090 top_features=IE_HASH_CHANGE:5090 streams=s0:candidate_stream/pkts=5193/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5291 alerts=5188 baseline_alerts=0 monitor_alerts=5188 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5188 top_features=IE_HASH_CHANGE:5188 streams=s0:candidate_stream/pkts=5291/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5389 alerts=5286 baseline_alerts=0 monitor_alerts=5286 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5286 top_features=IE_HASH_CHANGE:5286 streams=s0:candidate_stream/pkts=5389/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5487 alerts=5384 baseline_alerts=0 monitor_alerts=5384 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5384 top_features=IE_HASH_CHANGE:5384 streams=s0:candidate_stream/pkts=5487/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5585 alerts=5482 baseline_alerts=0 monitor_alerts=5482 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5482 top_features=IE_HASH_CHANGE:5482 streams=s0:candidate_stream/pkts=5585/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5683 alerts=5580 baseline_alerts=0 monitor_alerts=5580 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5580 top_features=IE_HASH_CHANGE:5580 streams=s0:candidate_stream/pkts=5683/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5781 alerts=5678 baseline_alerts=0 monitor_alerts=5678 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5678 top_features=IE_HASH_CHANGE:5678 streams=s0:candidate_stream/pkts=5781/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5879 alerts=5776 baseline_alerts=0 monitor_alerts=5776 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5776 top_features=IE_HASH_CHANGE:5776 streams=s0:candidate_stream/pkts=5879/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=5977 alerts=5874 baseline_alerts=0 monitor_alerts=5874 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5874 top_features=IE_HASH_CHANGE:5874 streams=s0:candidate_stream/pkts=5977/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6075 alerts=5972 baseline_alerts=0 monitor_alerts=5972 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:5972 top_features=IE_HASH_CHANGE:5972 streams=s0:candidate_stream/pkts=6075/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6173 alerts=6070 baseline_alerts=0 monitor_alerts=6070 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6070 top_features=IE_HASH_CHANGE:6070 streams=s0:candidate_stream/pkts=6173/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6271 alerts=6168 baseline_alerts=0 monitor_alerts=6168 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6168 top_features=IE_HASH_CHANGE:6168 streams=s0:candidate_stream/pkts=6271/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6369 alerts=6266 baseline_alerts=0 monitor_alerts=6266 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6266 top_features=IE_HASH_CHANGE:6266 streams=s0:candidate_stream/pkts=6369/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6467 alerts=6364 baseline_alerts=0 monitor_alerts=6364 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6364 top_features=IE_HASH_CHANGE:6364 streams=s0:candidate_stream/pkts=6467/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6565 alerts=6462 baseline_alerts=0 monitor_alerts=6462 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6462 top_features=IE_HASH_CHANGE:6462 streams=s0:candidate_stream/pkts=6565/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6663 alerts=6560 baseline_alerts=0 monitor_alerts=6560 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6560 top_features=IE_HASH_CHANGE:6560 streams=s0:candidate_stream/pkts=6663/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6761 alerts=6658 baseline_alerts=0 monitor_alerts=6658 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6658 top_features=IE_HASH_CHANGE:6658 streams=s0:candidate_stream/pkts=6761/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6859 alerts=6756 baseline_alerts=0 monitor_alerts=6756 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6756 top_features=IE_HASH_CHANGE:6756 streams=s0:candidate_stream/pkts=6859/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=6957 alerts=6854 baseline_alerts=0 monitor_alerts=6854 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6854 top_features=IE_HASH_CHANGE:6854 streams=s0:candidate_stream/pkts=6957/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7055 alerts=6952 baseline_alerts=0 monitor_alerts=6952 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:6952 top_features=IE_HASH_CHANGE:6952 streams=s0:candidate_stream/pkts=7055/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7153 alerts=7050 baseline_alerts=0 monitor_alerts=7050 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7050 top_features=IE_HASH_CHANGE:7050 streams=s0:candidate_stream/pkts=7153/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7251 alerts=7148 baseline_alerts=0 monitor_alerts=7148 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7148 top_features=IE_HASH_CHANGE:7148 streams=s0:candidate_stream/pkts=7251/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7349 alerts=7246 baseline_alerts=0 monitor_alerts=7246 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7246 top_features=IE_HASH_CHANGE:7246 streams=s0:candidate_stream/pkts=7349/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7447 alerts=7344 baseline_alerts=0 monitor_alerts=7344 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7344 top_features=IE_HASH_CHANGE:7344 streams=s0:candidate_stream/pkts=7447/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7545 alerts=7442 baseline_alerts=0 monitor_alerts=7442 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7442 top_features=IE_HASH_CHANGE:7442 streams=s0:candidate_stream/pkts=7545/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7643 alerts=7540 baseline_alerts=0 monitor_alerts=7540 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7540 top_features=IE_HASH_CHANGE:7540 streams=s0:candidate_stream/pkts=7643/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7741 alerts=7638 baseline_alerts=0 monitor_alerts=7638 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7638 top_features=IE_HASH_CHANGE:7638 streams=s0:candidate_stream/pkts=7741/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7839 alerts=7736 baseline_alerts=0 monitor_alerts=7736 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7736 top_features=IE_HASH_CHANGE:7736 streams=s0:candidate_stream/pkts=7839/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=7937 alerts=7834 baseline_alerts=0 monitor_alerts=7834 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7834 top_features=IE_HASH_CHANGE:7834 streams=s0:candidate_stream/pkts=7937/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8035 alerts=7932 baseline_alerts=0 monitor_alerts=7932 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:7932 top_features=IE_HASH_CHANGE:7932 streams=s0:candidate_stream/pkts=8035/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8133 alerts=8030 baseline_alerts=0 monitor_alerts=8030 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8030 top_features=IE_HASH_CHANGE:8030 streams=s0:candidate_stream/pkts=8133/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8231 alerts=8128 baseline_alerts=0 monitor_alerts=8128 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8128 top_features=IE_HASH_CHANGE:8128 streams=s0:candidate_stream/pkts=8231/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8329 alerts=8226 baseline_alerts=0 monitor_alerts=8226 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8226 top_features=IE_HASH_CHANGE:8226 streams=s0:candidate_stream/pkts=8329/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8427 alerts=8324 baseline_alerts=0 monitor_alerts=8324 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8324 top_features=IE_HASH_CHANGE:8324 streams=s0:candidate_stream/pkts=8427/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8525 alerts=8422 baseline_alerts=0 monitor_alerts=8422 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8422 top_features=IE_HASH_CHANGE:8422 streams=s0:candidate_stream/pkts=8525/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8623 alerts=8520 baseline_alerts=0 monitor_alerts=8520 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8520 top_features=IE_HASH_CHANGE:8520 streams=s0:candidate_stream/pkts=8623/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8721 alerts=8618 baseline_alerts=0 monitor_alerts=8618 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8618 top_features=IE_HASH_CHANGE:8618 streams=s0:candidate_stream/pkts=8721/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8819 alerts=8716 baseline_alerts=0 monitor_alerts=8716 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8716 top_features=IE_HASH_CHANGE:8716 streams=s0:candidate_stream/pkts=8819/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=8917 alerts=8814 baseline_alerts=0 monitor_alerts=8814 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8814 top_features=IE_HASH_CHANGE:8814 streams=s0:candidate_stream/pkts=8917/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9015 alerts=8912 baseline_alerts=0 monitor_alerts=8912 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:8912 top_features=IE_HASH_CHANGE:8912 streams=s0:candidate_stream/pkts=9015/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9113 alerts=9010 baseline_alerts=0 monitor_alerts=9010 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9010 top_features=IE_HASH_CHANGE:9010 streams=s0:candidate_stream/pkts=9113/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9211 alerts=9108 baseline_alerts=0 monitor_alerts=9108 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9108 top_features=IE_HASH_CHANGE:9108 streams=s0:candidate_stream/pkts=9211/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9309 alerts=9206 baseline_alerts=0 monitor_alerts=9206 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9206 top_features=IE_HASH_CHANGE:9206 streams=s0:candidate_stream/pkts=9309/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9407 alerts=9304 baseline_alerts=0 monitor_alerts=9304 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9304 top_features=IE_HASH_CHANGE:9304 streams=s0:candidate_stream/pkts=9407/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9505 alerts=9402 baseline_alerts=0 monitor_alerts=9402 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9402 top_features=IE_HASH_CHANGE:9402 streams=s0:candidate_stream/pkts=9505/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9603 alerts=9500 baseline_alerts=0 monitor_alerts=9500 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9500 top_features=IE_HASH_CHANGE:9500 streams=s0:candidate_stream/pkts=9603/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9701 alerts=9598 baseline_alerts=0 monitor_alerts=9598 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9598 top_features=IE_HASH_CHANGE:9598 streams=s0:candidate_stream/pkts=9701/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9799 alerts=9696 baseline_alerts=0 monitor_alerts=9696 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9696 top_features=IE_HASH_CHANGE:9696 streams=s0:candidate_stream/pkts=9799/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9897 alerts=9794 baseline_alerts=0 monitor_alerts=9794 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9794 top_features=IE_HASH_CHANGE:9794 streams=s0:candidate_stream/pkts=9897/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=9995 alerts=9892 baseline_alerts=0 monitor_alerts=9892 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9892 top_features=IE_HASH_CHANGE:9892 streams=s0:candidate_stream/pkts=9995/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10093 alerts=9990 baseline_alerts=0 monitor_alerts=9990 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:9990 top_features=IE_HASH_CHANGE:9990 streams=s0:candidate_stream/pkts=10093/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10191 alerts=10088 baseline_alerts=0 monitor_alerts=10088 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10088 top_features=IE_HASH_CHANGE:10088 streams=s0:candidate_stream/pkts=10191/base=0/rssi=56.3
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10289 alerts=10186 baseline_alerts=0 monitor_alerts=10186 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10186 top_features=IE_HASH_CHANGE:10186 streams=s0:candidate_stream/pkts=10289/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10387 alerts=10284 baseline_alerts=0 monitor_alerts=10284 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10284 top_features=IE_HASH_CHANGE:10284 streams=s0:candidate_stream/pkts=10387/base=0/rssi=56.9
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10485 alerts=10382 baseline_alerts=0 monitor_alerts=10382 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10382 top_features=IE_HASH_CHANGE:10382 streams=s0:candidate_stream/pkts=10485/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10583 alerts=10480 baseline_alerts=0 monitor_alerts=10480 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10480 top_features=IE_HASH_CHANGE:10480 streams=s0:candidate_stream/pkts=10583/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10681 alerts=10578 baseline_alerts=0 monitor_alerts=10578 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10578 top_features=IE_HASH_CHANGE:10578 streams=s0:candidate_stream/pkts=10681/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10779 alerts=10676 baseline_alerts=0 monitor_alerts=10676 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10676 top_features=IE_HASH_CHANGE:10676 streams=s0:candidate_stream/pkts=10779/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10877 alerts=10774 baseline_alerts=0 monitor_alerts=10774 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10774 top_features=IE_HASH_CHANGE:10774 streams=s0:candidate_stream/pkts=10877/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=10975 alerts=10872 baseline_alerts=0 monitor_alerts=10872 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10872 top_features=IE_HASH_CHANGE:10872 streams=s0:candidate_stream/pkts=10975/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11073 alerts=10970 baseline_alerts=0 monitor_alerts=10970 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:10970 top_features=IE_HASH_CHANGE:10970 streams=s0:candidate_stream/pkts=11073/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11171 alerts=11068 baseline_alerts=0 monitor_alerts=11068 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11068 top_features=IE_HASH_CHANGE:11068 streams=s0:candidate_stream/pkts=11171/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11269 alerts=11166 baseline_alerts=0 monitor_alerts=11166 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11166 top_features=IE_HASH_CHANGE:11166 streams=s0:candidate_stream/pkts=11269/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11367 alerts=11264 baseline_alerts=0 monitor_alerts=11264 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11264 top_features=IE_HASH_CHANGE:11264 streams=s0:candidate_stream/pkts=11367/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11465 alerts=11362 baseline_alerts=0 monitor_alerts=11362 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11362 top_features=IE_HASH_CHANGE:11362 streams=s0:candidate_stream/pkts=11465/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11563 alerts=11460 baseline_alerts=0 monitor_alerts=11460 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11460 top_features=IE_HASH_CHANGE:11460 streams=s0:candidate_stream/pkts=11563/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11661 alerts=11558 baseline_alerts=0 monitor_alerts=11558 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11558 top_features=IE_HASH_CHANGE:11558 streams=s0:candidate_stream/pkts=11661/base=0/rssi=56.9
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11759 alerts=11656 baseline_alerts=0 monitor_alerts=11656 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11656 top_features=IE_HASH_CHANGE:11656 streams=s0:candidate_stream/pkts=11759/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11857 alerts=11754 baseline_alerts=0 monitor_alerts=11754 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11754 top_features=IE_HASH_CHANGE:11754 streams=s0:candidate_stream/pkts=11857/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=11955 alerts=11852 baseline_alerts=0 monitor_alerts=11852 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11852 top_features=IE_HASH_CHANGE:11852 streams=s0:candidate_stream/pkts=11955/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12053 alerts=11950 baseline_alerts=0 monitor_alerts=11950 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:11950 top_features=IE_HASH_CHANGE:11950 streams=s0:candidate_stream/pkts=12053/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12151 alerts=12048 baseline_alerts=0 monitor_alerts=12048 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12048 top_features=IE_HASH_CHANGE:12048 streams=s0:candidate_stream/pkts=12151/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12249 alerts=12146 baseline_alerts=0 monitor_alerts=12146 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12146 top_features=IE_HASH_CHANGE:12146 streams=s0:candidate_stream/pkts=12249/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12347 alerts=12244 baseline_alerts=0 monitor_alerts=12244 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12244 top_features=IE_HASH_CHANGE:12244 streams=s0:candidate_stream/pkts=12347/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12445 alerts=12342 baseline_alerts=0 monitor_alerts=12342 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12342 top_features=IE_HASH_CHANGE:12342 streams=s0:candidate_stream/pkts=12445/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12543 alerts=12440 baseline_alerts=0 monitor_alerts=12440 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12440 top_features=IE_HASH_CHANGE:12440 streams=s0:candidate_stream/pkts=12543/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12641 alerts=12538 baseline_alerts=0 monitor_alerts=12538 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12538 top_features=IE_HASH_CHANGE:12538 streams=s0:candidate_stream/pkts=12641/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12739 alerts=12636 baseline_alerts=0 monitor_alerts=12636 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12636 top_features=IE_HASH_CHANGE:12636 streams=s0:candidate_stream/pkts=12739/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12837 alerts=12734 baseline_alerts=0 monitor_alerts=12734 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12734 top_features=IE_HASH_CHANGE:12734 streams=s0:candidate_stream/pkts=12837/base=0/rssi=56.4
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=12935 alerts=12832 baseline_alerts=0 monitor_alerts=12832 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12832 top_features=IE_HASH_CHANGE:12832 streams=s0:candidate_stream/pkts=12935/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13033 alerts=12930 baseline_alerts=0 monitor_alerts=12930 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:12930 top_features=IE_HASH_CHANGE:12930 streams=s0:candidate_stream/pkts=13033/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13131 alerts=13028 baseline_alerts=0 monitor_alerts=13028 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13028 top_features=IE_HASH_CHANGE:13028 streams=s0:candidate_stream/pkts=13131/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13229 alerts=13126 baseline_alerts=0 monitor_alerts=13126 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13126 top_features=IE_HASH_CHANGE:13126 streams=s0:candidate_stream/pkts=13229/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13327 alerts=13224 baseline_alerts=0 monitor_alerts=13224 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13224 top_features=IE_HASH_CHANGE:13224 streams=s0:candidate_stream/pkts=13327/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13425 alerts=13322 baseline_alerts=0 monitor_alerts=13322 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13322 top_features=IE_HASH_CHANGE:13322 streams=s0:candidate_stream/pkts=13425/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13523 alerts=13420 baseline_alerts=0 monitor_alerts=13420 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13420 top_features=IE_HASH_CHANGE:13420 streams=s0:candidate_stream/pkts=13523/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13621 alerts=13518 baseline_alerts=0 monitor_alerts=13518 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13518 top_features=IE_HASH_CHANGE:13518 streams=s0:candidate_stream/pkts=13621/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13719 alerts=13616 baseline_alerts=0 monitor_alerts=13616 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13616 top_features=IE_HASH_CHANGE:13616 streams=s0:candidate_stream/pkts=13719/base=0/rssi=56.5
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13817 alerts=13714 baseline_alerts=0 monitor_alerts=13714 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13714 top_features=IE_HASH_CHANGE:13714 streams=s0:candidate_stream/pkts=13817/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=13915 alerts=13812 baseline_alerts=0 monitor_alerts=13812 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13812 top_features=IE_HASH_CHANGE:13812 streams=s0:candidate_stream/pkts=13915/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14013 alerts=13910 baseline_alerts=0 monitor_alerts=13910 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:13910 top_features=IE_HASH_CHANGE:13910 streams=s0:candidate_stream/pkts=14013/base=0/rssi=56.8
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14111 alerts=14008 baseline_alerts=0 monitor_alerts=14008 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14008 top_features=IE_HASH_CHANGE:14008 streams=s0:candidate_stream/pkts=14111/base=0/rssi=56.9
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14209 alerts=14106 baseline_alerts=0 monitor_alerts=14106 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14106 top_features=IE_HASH_CHANGE:14106 streams=s0:candidate_stream/pkts=14209/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14307 alerts=14204 baseline_alerts=0 monitor_alerts=14204 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14204 top_features=IE_HASH_CHANGE:14204 streams=s0:candidate_stream/pkts=14307/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14405 alerts=14302 baseline_alerts=0 monitor_alerts=14302 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14302 top_features=IE_HASH_CHANGE:14302 streams=s0:candidate_stream/pkts=14405/base=0/rssi=56.7
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14503 alerts=14400 baseline_alerts=0 monitor_alerts=14400 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14400 top_features=IE_HASH_CHANGE:14400 streams=s0:candidate_stream/pkts=14503/base=0/rssi=56.6
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14601 alerts=14498 baseline_alerts=0 monitor_alerts=14498 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14498 top_features=IE_HASH_CHANGE:14498 streams=s0:candidate_stream/pkts=14601/base=0/rssi=56.8
+
+[*] Detector stopped
+[final]
+[summary]
+  7c:c3:a1:a8:14:9f phase=MONITOR packets=14642 alerts=14539 baseline_alerts=0 monitor_alerts=14539 rolling_score=44 severity=LOW top_events=IE_HASH_CHANGE:14539 top_features=IE_HASH_CHANGE:14539 streams=s0:candidate_stream/pkts=14642/base=0/rssi=56.8

@@ -1,0 +1,14 @@
+r001	ok	attack	simultaneous	hostapd	120	302	3d0d6596f-dirty	r001_attack_20261129T063947Z
+r002	ok	control	good_first	hostapd	120	162	3d0d6596f-dirty	r002_control_20261129T064449Z
+r003	ok	attack	simultaneous	airbase	120	197	3d0d6596f-dirty	r003_attack_20261129T064731Z
+r004	ok	attack	good_first	hostapd	120	182	3d0d6596f-dirty	r004_attack_20261129T065048Z
+r005	ok	attack	evil_first	hostapd	120	182	3d0d6596f-dirty	r005_attack_20261129T065350Z
+r006	ok	attack	evil_first	airbase	120	185	3d0d6596f-dirty	r006_attack_20261129T065652Z
+r007	ok	attack	good_first	airbase	120	188	3d0d6596f-dirty	r007_attack_20261129T065957Z
+r008	ok	attack	simultaneous	hostapd	120	179	3d0d6596f-dirty	r008_attack_20261129T070305Z
+r009	ok	attack	simultaneous	airbase	120	183	3d0d6596f-dirty	r009_attack_20261129T070604Z
+r010	ok	attack	evil_first	airbase	120	185	3d0d6596f-dirty	r010_attack_20261129T070907Z
+r011	ok	attack	evil_first	hostapd	120	181	3d0d6596f-dirty	r011_attack_20261129T071212Z
+r012	ok	control	good_first	hostapd	120	163	3d0d6596f-dirty	r012_control_20261129T071513Z
+r013	ok	attack	good_first	hostapd	120	182	3d0d6596f-dirty	r013_attack_20261129T071756Z
+r014	ok	attack	good_first	airbase	120	184	3d0d6596f-dirty	r014_attack_20261129T072058Z

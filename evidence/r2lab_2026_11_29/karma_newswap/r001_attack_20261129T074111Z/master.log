@@ -1,0 +1,119 @@
+[*] Role map: GOOD=fit22 EVIL=fit07 DETECTOR=fit12 USER2=fit09 RUN_EVIL=1 EVIL_TOOL=hostapd TAKEOVER=0 ZERO_DAY=1 ACTIVE_CHALLENGE=1 CAPTURE_SECONDS=120
+[*] Cleanup nodes: fit22 fit07 fit12 fit09
+[*] Preparing local scripts in /home/evil-twin-detector/etd-probing...
+[*] Teleporting project files to all nodes...
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit09' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit22' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit07' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit22' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit07' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit09' (ED25519) to the list of known hosts.
+[+] Teleport complete!
+[*] Cleaning stale processes from previous runs...
+Warning: Permanently added 'fit22' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit22
+Warning: Permanently added 'fit07' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit07
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit12
+Warning: Permanently added 'fit09' (ED25519) to the list of known hosts.
+[+] Cleaned stale processes on fit09
+[+] Stale hostapd/detector processes cleared.
+[*] Reading legitimate AP hardware BSSID from fit22...
+Warning: Permanently added 'fit22' (ED25519) to the list of known hosts.
+[+] Legitimate AP BSSID will be 7c:c3:a1:a8:1b:5d
+[*] Writing experiment metadata on fit12...
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[*] Compiling custom driver and arming Detector Node (fit12) in monitor mode...
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[*] Fixing Ubuntu package manager frontend...
+[*] Installing build prerequisites...
+[*] Downloading missing kernel source code (5.4.0)...
+[*] Extracting source code to root directory...
+[*] Injecting custom C files into the kernel tree...
+[*] Compiling the custom ath9k driver...
+make: Entering directory '/usr/src/linux-headers-5.4.0-73-generic'
+  CC [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/init.o
+  CC [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/recv.o
+  LD [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.o
+  Building modules, stage 2.
+  MODPOST 5 modules
+  LD [M]  /root/linux-source-5.4.0/drivers/net/wireless/ath/ath9k/ath9k.ko
+make: Leaving directory '/usr/src/linux-headers-5.4.0-73-generic'
+[*] Tearing down default interfaces...
+[*] Unloading default ath9k driver...
+[*] Loading custom hardware module...
+[*] Setting detector node to passive monitor mode on channel 6...
+[+] Detector armed in monitor mode.
+[*] ZERO_DAY=1: START_ORDER=evil_first
+[*] Starting Evil Twin AP on fit07 with EVIL_TOOL=hostapd and spoofed BSSID 7c:c3:a1:a8:1b:5d...
+Warning: Permanently added 'fit07' (ED25519) to the list of known hosts.
+[*] Tearing down interfaces...
+[*] Resetting kernel drivers...
+[*] Bringing up Evil AP interface...
+Configuration file: /root/Evil-Twin-Detector/hostapd_evil.conf
+Using interface atheros with hwaddr 7c:c3:a1:a8:1b:5d and ssid "Iliadis"
+atheros: interface state UNINITIALIZED->ENABLED
+atheros: AP-ENABLED 
+[+] Evil Twin AP is broadcasting as 7c:c3:a1:a8:1b:5d.
+[*] Starting Legitimate AP on fit22...
+Warning: Permanently added 'fit22' (ED25519) to the list of known hosts.
+[*] Tearing down interfaces...
+[*] Resetting kernel drivers...
+[*] Bringing up Good AP interface...
+Configuration file: /root/Evil-Twin-Detector/hostapd.conf
+Using interface atheros with hwaddr 7c:c3:a1:a8:1b:5d and ssid "Iliadis"
+atheros: interface state UNINITIALIZED->ENABLED
+atheros: AP-ENABLED 
+[+] Good AP is broadcasting.
+Warning: Permanently added 'fit22' (ED25519) to the list of known hosts.
+[*] ZERO_DAY=1: starting live detector after APs are already present...
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[+] Live detector is running.
+[*] ACTIVE_CHALLENGE=1: running probe challenge from fit09...
+Warning: Permanently added 'fit09' (ED25519) to the list of known hosts.
+[*] Active probe challenge starting: ssid=Iliadis iface=atheros freq=2437 rounds=20 interval=1s
+[*] This sends ordinary active scan probes; detector node remains passive.
+[*] Challenge round 1/20
+[*] Challenge round 2/20
+[*] Challenge round 3/20
+[*] Challenge round 4/20
+[*] Challenge round 5/20
+[*] Challenge round 6/20
+[*] Challenge round 7/20
+[*] Challenge round 8/20
+[*] Challenge round 9/20
+[*] Challenge round 10/20
+[*] Challenge round 11/20
+[*] Challenge round 12/20
+[*] Challenge round 13/20
+[*] Challenge round 14/20
+[*] Challenge round 15/20
+[*] Challenge round 16/20
+[*] Challenge round 17/20
+[*] Challenge round 18/20
+[*] Challenge round 19/20
+[*] Challenge round 20/20
+[+] Active probe challenge complete: 60 of 60 scans succeeded. Log: active_challenge.log
+[*] Fixed capture window: waiting 88s (120s total)...
+[*] Ground truth: stopping the Evil Twin, then recording 15s more...
+Warning: Permanently added 'fit07' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[*] Fixed capture window complete; stopping detector cleanly...
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[+] Timed detector CSV is ready.
+Warning: Permanently added 'fit12' (ED25519) to the list of known hosts.
+[suspect] 7c:c3:a1:a8:1b:5d: 2 transmitters; cannot tell which one is the attacker. The transmitters behave alike.
+
+=================================================
+[+] ZERO-DAY CAPTURE COMPLETE. EVIDENCE IS READY.
+[+] Detector log: ssh root@fit12 'tail -f /root/Evil-Twin-Detector/karma_newswap_r001_20261129T074111Z.log'
+[+] Detector CSV: ssh root@fit12 'tail -20 /root/Evil-Twin-Detector/karma_newswap_r001_20261129T074111Z.csv'
+[+] Experiment meta: ssh root@fit12 'cat /root/Evil-Twin-Detector/karma_newswap_r001_20261129T074111Z.meta.txt'
+[+] Challenge log: ssh root@fit09 'tail -40 /root/Evil-Twin-Detector/active_challenge.log'
+=================================================

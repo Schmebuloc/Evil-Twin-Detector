@@ -19,13 +19,14 @@ Tested on the [R2lab](https://r2lab.inria.fr) wireless testbed (Inria, shielded 
 
 | | Result |
 | --- | --- |
-| Attack noticed | **71 of 71** attack runs |
-| `airbase-ng` Evil Twin named correctly | **40 of 40** (31 of 31 on runs not examined when the rules were set) |
-| Identical `hostapd` copy | **"can't tell" in 31 of 31**: never a wrong accusation |
-| Real access point accused | **never**, including 11 runs (about an hour) with only the real access point |
+| Attack noticed | **114 of 114** attack runs |
+| `airbase-ng` Evil Twin named correctly | **49 of 49** (40 of 40 on runs not examined when the rules were set) |
+| `hostapd-mana` Evil Twin (correct timing, answers any name) named correctly | **13 of 13**, on two sets of nodes |
+| Identical `hostapd` copy | **"can't tell" in 52 of 52**: never a wrong accusation |
+| Real access point accused | **never**, including 18 runs (about 2 hours) with only the real access point |
 | Time to name the attacker | enough data after **6 s** in every `airbase-ng` run; the live detector names it in its first report |
 
-For comparison, the detector's older sequence-number ranking named the right transmitter in only 19 of 71 runs.
+For comparison, the detector's older sequence-number ranking named the right transmitter in only 31 of 114 runs.
 
 ### Which rule catches what
 
@@ -44,12 +45,14 @@ Rules that fired on the Evil Twin, per attacker, in the evidence runs:
 | --- | --- | --- | --- | --- | --- |
 | `airbase-ng` (default) | 22 | 22 | 16 | 0 | 0 |
 | `airbase-ng -I 102` (tuned interval) | 6 | 6 | 6 | 0 | 0 |
-| `airbase-ng -P` (answers any name) | 12 | 12 | 12 | 12 | 0 |
-| Identical `hostapd` | 31 | 0 | 0 | 0 | 0 |
+| `airbase-ng -P` (answers any name) | 21 | 21 | 21 | 21 | 0 |
+| `hostapd-mana` (correct timing, answers any name) | 13 | 0 | 0 | **13** | 0 |
+| Identical `hostapd` | 52 | 0 | 0 | 0 | 0 |
 | **Real access point, all runs** | | **0** | **0** | **0** | **0** |
 
-Repeats only show when a fourth node probes the network, which is why probing helps. Rule 4 is new and has not yet
-met an attacker that disconnects clients.
+`hostapd-mana` passes the timing and repeat rules, so the name rule alone caught it: a rule only pays off against an
+attacker the others miss. Repeats and names only show when a fourth node probes the network, which is why probing
+helps. Rule 4 is new and has not yet met an attacker that disconnects clients.
 
 ## How it works
 
@@ -100,7 +103,7 @@ python3 suspect.py --self-test && python3 label_runs.py --self-test
 | --- | --- |
 | Driver | `recv.c`, `init.c` (patched `ath9k`, Linux 5.4; build checked by GitHub Actions) |
 | Detection | `Live_Detector.py` (live alarm and `[suspect]` line), `suspect.py` (naming rules) |
-| Experiments | `master.sh` (one run), `campaign.sh` (many runs, block-randomized, resumable), `setup_*.sh` (access points, detector), `active_probe_challenge.sh` |
+| Experiments | `master.sh` (one run), `campaign.sh` (many runs, block-randomized, resumable), `setup_*.sh` (access points, detector; Evil Twin as `hostapd`, `airbase-ng` or `hostapd-mana`), `active_probe_challenge.sh` |
 | Analysis | `label_runs.py` (ground truth and alarm scoring), `probe_profile.py` (per-transmitter profile), `replay_counter_order.py`, `analyze_detector_csv.py`, `evaluate_runs.py` |
 | Evidence | [`evidence/r2lab_2026_11_29`](evidence/r2lab_2026_11_29/README.md) (current), older June NITOS recordings in `evidence/` |
 | Older docs | [`docs/`](docs/): the June 2026 NITOS guide, runbook, demo script and progress report |
@@ -113,11 +116,11 @@ decide with.
 
 - **One testbed:** a shielded room without outside interference, one channel, an open network, almost no client
   traffic.
-- **Few attack tools:** `airbase-ng` and `hostapd`. An attacker that keeps its announced beacon interval, sets the
+- **Few attack tools:** `airbase-ng`, `hostapd-mana` and `hostapd`. An attacker that keeps its announced beacon interval, sets the
   retry flag correctly and answers only its own network name would not be named, only detected.
 - **An identical copy** (same software, same hardware) cannot be told apart without history, and the system says so.
 - **The rules were chosen on early runs.** The evidence page lists which runs came after each rule was fixed.
-- **False alarms** are measured over about an hour only.
+- **False alarms** are measured over about 2 hours only.
 - **The older detector output** shows that two transmitters share one identity, but its ranking does not reliably
   show which one is the rogue: it depends on the sequence counters. Reproduce with
   `python3 replay_counter_order.py evidence/active_180_r1/active_attack_180_r1_node072_node088.csv`.

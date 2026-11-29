@@ -34,7 +34,7 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The setup_*.sh scripts hardcode /root/Evil-Twin-Detector, so the remote folder name must not follow the local clone's name.
 PROJECT_NAME="Evil-Twin-Detector"
 REMOTE_DIR="/root/$PROJECT_NAME"
-SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
+SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ServerAliveCountMax=4) # a dead node fails after ~1 min instead of hanging
 # Extra ssh/scp options, e.g. SSH_EXTRA="-J user@gateway -i ~/.ssh/id_rsa" for w-iLab.t (see prep_wilab1.sh).
 if [ -n "${SSH_EXTRA:-}" ]; then
     read -ra _extra <<< "$SSH_EXTRA"

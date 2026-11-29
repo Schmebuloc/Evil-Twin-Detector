@@ -1,0 +1,13 @@
+r001	failed	attack	good_first	mana	120	511	70e08afa0	r001_attack_20261129T085208Z
+r002	ok	attack	good_first	hostapd	120	239	70e08afa0	r002_attack_20261129T090039Z
+r003	ok	control	good_first	hostapd	120	291	70e08afa0	r003_control_20261129T090438Z
+r004	ok	attack	simultaneous	hostapd	120	180	70e08afa0	r004_attack_20261129T090929Z
+r005	ok	attack	evil_first	mana	120	392	70e08afa0	r005_attack_20261129T091229Z
+r006	ok	attack	evil_first	hostapd	120	211	70e08afa0	r006_attack_20261129T091901Z
+r007	ok	attack	simultaneous	mana	120	188	70e08afa0	r007_attack_20261129T092232Z
+r008	ok	attack	evil_first	hostapd	120	200	70e08afa0	r008_attack_20261129T092540Z
+r009	ok	attack	good_first	mana	120	186	70e08afa0	r009_attack_20261129T092900Z
+r010	ok	attack	simultaneous	hostapd	120	202	70e08afa0	r010_attack_20261129T093206Z
+r011	ok	attack	good_first	hostapd	120	212	70e08afa0	r011_attack_20261129T093528Z
+r012	ok	attack	simultaneous	mana	120	188	70e08afa0	r012_attack_20261129T093900Z
+r013	ok	attack	evil_first	mana	120	183	70e08afa0	r013_attack_20261129T094208Z
