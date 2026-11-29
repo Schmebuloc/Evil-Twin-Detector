@@ -86,6 +86,8 @@ finish_timed_capture() {
     fi
     ssh "${SSH_OPTS[@]}" "root@$USER1" \
         "test -s '$REMOTE_DIR/$DETECTOR_CSV' && echo '[+] Timed detector CSV is ready.' || { echo '[-] Timed detector CSV is empty or missing.'; exit 1; }"
+    # The detector's last answer to "which transmitter is the attacker?" (nothing if only one was heard).
+    ssh "${SSH_OPTS[@]}" "root@$USER1" "grep '^\[suspect\]' '$REMOTE_DIR/$DETECTOR_LOG' | tail -n 1 || true"
 }
 
 case "$RUN_EVIL" in

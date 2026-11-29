@@ -28,7 +28,11 @@ import sys
 import time
 from collections import Counter, defaultdict, deque
 
+import suspect  # suspect.py (with label_runs.py and probe_profile.py) sits next to this file
+
 NETLINK_WIDS = 31
+SUSPECT_FRAMES = 3000  # per BSSID: about two minutes of beacons from two access points
+SUSPECT_EVERY_S = 10
 MULTICAST_GROUP = 1
 SEQ_MODULO = 4096
 ZERO_BSSID = "00:00:00:00:00:00"
@@ -1194,6 +1198,32 @@ def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, event
     )
 
 
+def remember_frame(buffers, sample):
+    """Keep recent frames per BSSID in the text form suspect.py reads from a CSV."""
+    row = {"frame_type": sample.get("frame_type") or "beacon"}
+    for name in ("bssid", "tsf", "beacon_ts", "beacon_interval", "seq", "ra", "retry", "rssi"):
+        value = sample.get(name)
+        row[name] = "" if value is None else str(value)
+    buffers.setdefault(sample["bssid"], deque(maxlen=SUSPECT_FRAMES)).append(row)
+
+
+def print_suspects(buffers):
+    """Zero-day answer to "which one is it?". Output only: it does not change any detection score."""
+    for bssid, rows in buffers.items():
+        found = suspect.transmitters(rows, bssid)
+        if len(found) < 2:
+            continue
+        index, _basis, why = suspect.judge(found)
+        if index is None:
+            text = "cannot tell which one is the attacker. {}".format(why)
+        else:
+            chosen = found[index]
+            text = "SUSPECT is the transmitter at signal {:.0f}, running {:.0f} s: {}".format(
+                median([int(f["row"]["rssi"]) for f in chosen["frames"] if f["row"]["rssi"]]) or 0,
+                chosen["frames"][-1]["stamp"] / 1e6, why)
+        print("[suspect] {}: {} transmitters; {}".format(bssid, len(found), text), flush=True)
+
+
 def detect(args):
     target_arg = args.target_bssid or os.environ.get("TARGET_BSSID", "")
     target_bssids = parse_target_bssids(target_arg)
@@ -1229,6 +1259,8 @@ def detect(args):
 
     first_packet_at = None
     last_summary = time.time()
+    recent_frames = {}
+    last_suspect = time.time()
     baseline_done_printed = False
     current_phase = "WAITING"
 
@@ -1253,6 +1285,10 @@ def detect(args):
             tsf = sample["tsf"]
             frame_len = sample["frame_len"]
             now = time.time()
+            remember_frame(recent_frames, sample)
+            if now - last_suspect >= SUSPECT_EVERY_S:
+                print_suspects(recent_frames)
+                last_suspect = now
             if first_packet_at is None:
                 first_packet_at = now
                 if args.baseline_seconds > 0:
@@ -1451,6 +1487,7 @@ def detect(args):
         print("\n[*] Detector stopped", flush=True)
         print("[final]", flush=True)
         print_summary(ap_data, target_bssids, args, current_phase)
+        print_suspects(recent_frames)
     finally:
         if csv_handle:
             csv_handle.close()
