@@ -1201,7 +1201,7 @@ def write_probe_response_csv_row(writer, now, phase, bssid, sample, state, event
 def remember_frame(buffers, sample):
     """Keep recent frames per BSSID in the text form suspect.py reads from a CSV."""
     row = {"frame_type": sample.get("frame_type") or "beacon"}
-    for name in ("bssid", "tsf", "beacon_ts", "beacon_interval", "seq", "ra", "retry", "rssi"):
+    for name in ("bssid", "tsf", "beacon_ts", "beacon_interval", "seq", "ra", "retry", "rssi", "ssid_hex"):
         value = sample.get(name)
         row[name] = "" if value is None else str(value)
     buffers.setdefault(sample["bssid"], deque(maxlen=SUSPECT_FRAMES)).append(row)

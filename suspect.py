@@ -5,6 +5,8 @@ The detector says that two transmitters share one identity. This step compares t
   1. beacon timing   a transmitter whose beacons miss the interval it announces by more than 0.5 %
   2. repeat answers  a transmitter that sends probe responses again with the same sequence number and the
                      retry flag NOT set (a normal 802.11 retransmission sets that flag)
+  3. extra names     a transmitter that answers probes under two or more network names, although it shares one BSSID
+                     (an access point has one name per BSSID; "karma" attackers answer to whatever is asked)
 A suspect is named only when exactly one transmitter shows such behaviour; otherwise the answer is "can't tell".
 Running time is reported but never decides: it was right in 3 and wrong in 3 of the identical-hostapd pilot runs,
 because it fails whenever the Evil Twin starts first.
@@ -25,6 +27,7 @@ from probe_profile import group_by_clock, number
 MIN_BEACONS = 50          # fewer frames than this do not count as a transmitter
 TIMING_TOLERANCE = 0.005  # share of the announced beacon interval
 MIN_REPEATS = 3           # sequence numbers sent more than once without the retry flag
+MIN_NAME_ANSWERS = 3      # answers before a network name counts, so one damaged frame cannot add a name
 TIME_UNIT_US = 1024
 
 
@@ -45,12 +48,16 @@ def transmitters(rows, bssid):
         copies = collections.Counter(
             (f["row"].get("seq"), f["row"].get("ra")) for f in group
             if f["row"].get("frame_type") == "probe_resp" and number(f["row"], "retry") == 0)
+        names = collections.Counter(
+            f["row"].get("ssid_hex") for f in group if f["row"].get("frame_type") == "probe_resp")
         found.append({
             "frames": group,
             "age_at_start_s": beacons[0]["stamp"] / 1e6,
             "interval_us": step,
             "timing_off": abs(step - announced) / announced > TIMING_TOLERANCE,
             "repeats": sum(1 for count in copies.values() if count > 1),
+            # Older CSVs have no ssid_hex column: they then count no names.
+            "names": sum(1 for name, count in names.items() if name and count >= MIN_NAME_ANSWERS),
         })
     return found
 
@@ -66,6 +73,8 @@ def judge(found):
             why.append("beacons every {:.1f} ms, not the interval it announces".format(t["interval_us"] / 1000))
         if t["repeats"] >= MIN_REPEATS:
             why.append("repeated {} probe responses without the retry flag".format(t["repeats"]))
+        if t["names"] >= 2:
+            why.append("answered probes under {} different network names".format(t["names"]))
         if why:
             reasons[index] = why
     if len(reasons) == 1:
@@ -130,6 +139,9 @@ def self_test():
         return [{"frame_type": "probe_resp", "tsf": str(10**6 + 5000 + n), "beacon_ts": str(start_us + 10**6 + 5000 + n),
                  "bssid": "x", "seq": str(seq), "ra": "c", "retry": retry, "wall_time": "1.0"} for n, seq in enumerate(seqs)]
 
+    def named(start_us, names):
+        return [dict(row, ssid_hex=name) for row, name in zip(answers(start_us, range(100, 100 + len(names))), names)]
+
     def run(*parts):
         rows = sorted((r for part in parts for r in part), key=lambda r: int(r["tsf"]))
         found = transmitters(rows, "x")
@@ -144,6 +156,9 @@ def self_test():
     assert run(old, new, answers(10**9, repeated)) == (1000, "behaviour")
     assert run(old, new, answers(10**9, repeated, retry="1")) == (None, "can't tell")  # normal retransmissions
     assert run(old, new, answers(10**9, [1, 1, 2, 3, 4])) == (None, "can't tell")      # a single repeat
+    assert run(old, new, named(10**9, ["aa"] * 3 + ["bb"] * 3)) == (1000, "behaviour")   # answers to a made-up name
+    assert run(old, new, named(10**9, ["aa"] * 6)) == (None, "can't tell")               # one name
+    assert run(old, new, named(10**9, ["aa"] * 5 + ["bb"])) == (None, "can't tell")      # one stray answer
     assert run(old) == (None, "one transmitter")
     assert run(radio(10**9, 100400), radio(5 * 10**7, 100400, offset=50000)) == (None, "can't tell")
     # Scoring: B stops at t=20 s, A continues, so naming B is right.
@@ -162,8 +177,8 @@ if __name__ == "__main__":
         seen = transmitters(read_rows(sys.argv[1]), sys.argv[2].lower())
         chosen, decided_by, text = judge(seen)
         for number_, t in enumerate(seen, 1):
-            print("Transmitter {}: running {:.1f} s when first heard, beacon every {:.1f} ms, repeated answers {}".format(
-                number_, t["age_at_start_s"], t["interval_us"] / 1000, t["repeats"]))
+            print("Transmitter {}: running {:.1f} s when first heard, beacon every {:.1f} ms, repeated answers {}, names answered {}".format(
+                number_, t["age_at_start_s"], t["interval_us"] / 1000, t["repeats"], t["names"]))
         print("Suspect: {} ({}). {}".format("none" if chosen is None else "transmitter {}".format(chosen + 1), decided_by, text))
     else:
         sys.exit(__doc__)
