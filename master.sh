@@ -115,6 +115,14 @@ case "$START_ORDER" in
         ;;
 esac
 
+AIRBASE_ARGS="${AIRBASE_ARGS:-}" # extra airbase-ng options (EVIL_TOOL=airbase only)
+case "$AIRBASE_ARGS" in
+    *[!A-Za-z0-9\ -]*)
+        echo "[-] AIRBASE_ARGS may only contain letters, digits, spaces and -."
+        exit 1
+        ;;
+esac
+
 case "$LABEL_TAIL_SECONDS" in
     ''|*[!0-9]*)
         echo "[-] LABEL_TAIL_SECONDS must be a non-negative integer."
@@ -190,7 +198,7 @@ fi
 start_evil_ap() {
     echo "[*] Starting Evil Twin AP on $EVIL with EVIL_TOOL=$EVIL_TOOL and spoofed BSSID $GOOD_BSSID..."
     if [ "$EVIL_TOOL" = "airbase" ]; then
-        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_evil_airbase.sh '$GOOD_BSSID' '$CHALLENGE_SSID'"
+        ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' AIRBASE_ARGS='$AIRBASE_ARGS' ./setup_evil_airbase.sh '$GOOD_BSSID' '$CHALLENGE_SSID'"
     else
         ssh "${SSH_OPTS[@]}" "root@$EVIL" "cd '$REMOTE_DIR' && WIFI_IFACE='$WIFI_IFACE' ./setup_evil_ap.sh '$GOOD_BSSID'"
     fi
@@ -318,6 +326,7 @@ echo "[*] Writing experiment metadata on $USER1..."
     printf 'good_node=%s\n' "$GOOD"
     printf 'evil_node=%s\n' "${EVIL:-none}"
     printf 'evil_tool=%s\n' "$EVIL_TOOL"
+    printf 'airbase_args=%s\n' "$AIRBASE_ARGS"
     printf 'takeover=%s\n' "$TAKEOVER_ENABLED"
     printf 'detector_node=%s\n' "$USER1"
     printf 'traffic_node=%s\n' "${USER2:-none}"

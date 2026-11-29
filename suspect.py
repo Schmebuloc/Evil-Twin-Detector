@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Which transmitter is the suspect? A zero-day rule: no baseline, only how the transmitters behave in one run.
+
+The detector says that two transmitters share one identity. This step compares them:
+  1. beacon timing   a transmitter whose beacons miss the interval it announces by more than 0.5 %
+  2. repeat answers  a transmitter that sends probe responses again with the same sequence number and the
+                     retry flag NOT set (a normal 802.11 retransmission sets that flag)
+A suspect is named only when exactly one transmitter shows such behaviour; otherwise the answer is "can't tell".
+Running time is reported but never decides: it was right in 3 and wrong in 3 of the identical-hostapd pilot runs,
+because it fails whenever the Evil Twin starts first.
+
+usage: python3 suspect.py <detector.csv> <bssid>
+       python3 suspect.py --score campaigns/<name> [...]      compare with ground truth
+       python3 suspect.py --self-test
+"""
+import collections
+import csv
+import glob
+import os
+import statistics
+import sys
+
+from label_runs import SETTLE_SECONDS, read_meta, wilson
+from probe_profile import group_by_clock, number
+
+MIN_BEACONS = 50          # fewer frames than this do not count as a transmitter
+TIMING_TOLERANCE = 0.005  # share of the announced beacon interval
+MIN_REPEATS = 3           # sequence numbers sent more than once without the retry flag
+TIME_UNIT_US = 1024
+
+
+def transmitters(rows, bssid):
+    frames = []
+    for row in rows:
+        rx, stamp = number(row, "tsf"), number(row, "beacon_ts")
+        if rx is None or not stamp or row.get("bssid") != bssid or row.get("frame_type") == "probe_req":
+            continue
+        frames.append({"rx": rx, "offset": stamp - rx, "stamp": stamp, "row": row})
+    found = []
+    for group in group_by_clock(frames):
+        beacons = [f for f in group if f["row"].get("frame_type") == "beacon"]
+        if len(beacons) < MIN_BEACONS:
+            continue
+        step = statistics.median(b["stamp"] - a["stamp"] for a, b in zip(beacons, beacons[1:]))
+        announced = number(beacons[0]["row"], "beacon_interval") * TIME_UNIT_US
+        copies = collections.Counter(
+            (f["row"].get("seq"), f["row"].get("ra")) for f in group
+            if f["row"].get("frame_type") == "probe_resp" and number(f["row"], "retry") == 0)
+        found.append({
+            "frames": group,
+            "age_at_start_s": beacons[0]["stamp"] / 1e6,
+            "interval_us": step,
+            "timing_off": abs(step - announced) / announced > TIMING_TOLERANCE,
+            "repeats": sum(1 for count in copies.values() if count > 1),
+        })
+    return found
+
+
+def judge(found):
+    """Return (suspect index or None, which evidence decided, explanation)."""
+    if len(found) < 2:
+        return None, "one transmitter", "Only one transmitter heard: nothing to compare."
+    reasons = {}
+    for index, t in enumerate(found):
+        why = []
+        if t["timing_off"]:
+            why.append("beacons every {:.1f} ms, not the interval it announces".format(t["interval_us"] / 1000))
+        if t["repeats"] >= MIN_REPEATS:
+            why.append("repeated {} probe responses without the retry flag".format(t["repeats"]))
+        if why:
+            reasons[index] = why
+    if len(reasons) == 1:
+        index, why = next(iter(reasons.items()))
+        return index, "behaviour", "; ".join(why)
+    if reasons:
+        return None, "can't tell", "More than one transmitter behaves oddly."
+    return None, "can't tell", "The transmitters behave alike."
+
+
+def score_run(rows, bssid, cut):
+    """Judge the beacons before the Evil Twin was stopped; the transmitter still heard afterwards is legitimate."""
+    found = transmitters([r for r in rows if float(r["wall_time"]) < cut], bssid)
+    index, basis, _ = judge(found)
+    if len(found) < 2:
+        return "invalid", basis
+    after = [r for r in rows if r.get("frame_type") == "beacon" and float(r["wall_time"]) >= cut + SETTLE_SECONDS]
+    # Match each transmitter's clock offset against the beacons heard after the stop.
+    late = collections.Counter()
+    for row in after:
+        offset = number(row, "beacon_ts") - number(row, "tsf")
+        nearest = min(range(len(found)), key=lambda i: abs(found[i]["frames"][-1]["offset"] - offset))
+        late[nearest] += 1
+    if sum(late.values()) < 20 or late.most_common(1)[0][1] < 0.95 * sum(late.values()):
+        return "invalid", basis
+    if index is None:
+        return "can't tell", basis
+    return ("wrong" if index == late.most_common(1)[0][0] else "right"), basis
+
+
+def score(campaigns):
+    totals = collections.defaultdict(collections.Counter)
+    print("| Campaign | Run | Start order | Evil AP tool | Decided by | Result |")
+    print("| --- | --- | --- | --- | --- | --- |")
+    for campaign in campaigns:
+        for folder in sorted(glob.glob(os.path.join(campaign, "r[0-9]*_*"))):
+            csvs, metas = glob.glob(os.path.join(folder, "*.csv")), glob.glob(os.path.join(folder, "*.meta.txt"))
+            if len(csvs) != 1 or len(metas) != 1:
+                continue
+            meta = read_meta(metas[0])
+            if "evil_stopped_at" not in meta:
+                continue  # controls have a single transmitter and nothing to choose between
+            with open(csvs[0], newline="") as handle:
+                result, basis = score_run(list(csv.DictReader(handle)), meta["good_bssid"], float(meta["evil_stopped_at"]))
+            tool = meta.get("evil_tool")
+            print("| {} | {} | {} | {} | {} | {} |".format(
+                os.path.basename(campaign.rstrip("/\\")), os.path.basename(folder)[:4], meta.get("start_order"), tool, basis, result))
+            totals[tool][result] += 1
+    print()
+    for tool, outcome in sorted(totals.items()):
+        named = outcome["right"] + outcome["wrong"]
+        print("{}: right {}, wrong {}, can't tell {}, invalid {} | right when it named one: {}".format(
+            tool, outcome["right"], outcome["wrong"], outcome["can't tell"], outcome["invalid"], wilson(outcome["right"], named)))
+
+
+def self_test():
+    def radio(start_us, step_us, seconds=20, offset=0):
+        return [{"frame_type": "beacon", "tsf": str(offset + i * step_us), "beacon_ts": str(start_us + i * step_us),
+                 "bssid": "x", "beacon_interval": "100", "wall_time": str((offset + i * step_us) / 1e6)}
+                for i in range(int(seconds * 1e6 / step_us))]
+
+    def answers(start_us, seqs, retry="0"):
+        return [{"frame_type": "probe_resp", "tsf": str(10**6 + 5000 + n), "beacon_ts": str(start_us + 10**6 + 5000 + n),
+                 "bssid": "x", "seq": str(seq), "ra": "c", "retry": retry, "wall_time": "1.0"} for n, seq in enumerate(seqs)]
+
+    def run(*parts):
+        rows = sorted((r for part in parts for r in part), key=lambda r: int(r["tsf"]))
+        found = transmitters(rows, "x")
+        index, basis, _ = judge(found)
+        return (None if index is None else round(found[index]["age_at_start_s"])), basis
+
+    old, new = radio(10**9, 102400), radio(5 * 10**7, 102400, offset=50000)
+    assert run(old, new) == (None, "can't tell")  # a different running time alone never names a suspect
+    # Software timing: the long-running one is the suspect, whatever the running times say.
+    assert run(radio(10**9, 100400), new) == (1000, "behaviour")
+    repeated = [1, 1, 1, 2, 2, 2, 3, 3, 3]
+    assert run(old, new, answers(10**9, repeated)) == (1000, "behaviour")
+    assert run(old, new, answers(10**9, repeated, retry="1")) == (None, "can't tell")  # normal retransmissions
+    assert run(old, new, answers(10**9, [1, 1, 2, 3, 4])) == (None, "can't tell")      # a single repeat
+    assert run(old) == (None, "one transmitter")
+    assert run(radio(10**9, 100400), radio(5 * 10**7, 100400, offset=50000)) == (None, "can't tell")
+    # Scoring: B stops at t=20 s, A continues, so naming B is right.
+    a, b = radio(10**9, 102400, seconds=30), radio(5 * 10**7, 100400, offset=50000)
+    rows = sorted(a + b, key=lambda r: int(r["tsf"]))
+    assert score_run(rows, "x", 20.1) == ("right", "behaviour")
+    print("self-test passed")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    elif len(sys.argv) > 2 and sys.argv[1] == "--score":
+        score(sys.argv[2:])
+    elif len(sys.argv) == 3:
+        with open(sys.argv[1], newline="") as handle:
+            seen = transmitters(list(csv.DictReader(handle)), sys.argv[2].lower())
+        chosen, decided_by, text = judge(seen)
+        for number_, t in enumerate(seen, 1):
+            print("Transmitter {}: running {:.1f} s when first heard, beacon every {:.1f} ms, repeated answers {}".format(
+                number_, t["age_at_start_s"], t["interval_us"] / 1000, t["repeats"]))
+        print("Suspect: {} ({}). {}".format("none" if chosen is None else "transmitter {}".format(chosen + 1), decided_by, text))
+    else:
+        sys.exit(__doc__)

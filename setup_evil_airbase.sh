@@ -6,6 +6,7 @@ SSID=${2:-Iliadis}
 CHANNEL=${CHANNEL:-6}
 LOG_PATH=${LOG_PATH:-/root/Evil-Twin-Detector/airbase_evil.log}
 WIFI_IFACE="${WIFI_IFACE:-wlan0}"
+read -ra EXTRA <<< "${AIRBASE_ARGS:-}" # extra airbase-ng options, e.g. "-I 102" for a tuned attacker
 export DEBIAN_FRONTEND=noninteractive
 
 if ! command -v airbase-ng >/dev/null 2>&1; then
@@ -31,7 +32,7 @@ ifconfig "$WIFI_IFACE" up
 iw dev "$WIFI_IFACE" set channel "$CHANNEL" 2>/dev/null || true
 
 echo "[*] Starting airbase-ng Evil Twin as $EVIL_BSSID / SSID $SSID on channel $CHANNEL..."
-nohup airbase-ng -a "$EVIL_BSSID" --essid "$SSID" -c "$CHANNEL" "$WIFI_IFACE" > "$LOG_PATH" 2>&1 < /dev/null &
+nohup airbase-ng -a "$EVIL_BSSID" --essid "$SSID" -c "$CHANNEL" "${EXTRA[@]}" "$WIFI_IFACE" > "$LOG_PATH" 2>&1 < /dev/null &
 sleep 3
 
 if pgrep -af airbase-ng >/dev/null; then

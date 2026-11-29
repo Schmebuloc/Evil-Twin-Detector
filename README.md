@@ -67,6 +67,9 @@ Override these with environment variables when running `master.sh`.
 - `label_runs.py`: scores a campaign against ground truth (`python3 label_runs.py campaigns/campaign_a`).
 - `replay_counter_order.py`: replays a recorded CSV through the detector with altered sequence counters.
 - `probe_profile.py`: per-transmitter profile of one run (clocks, timing, probe answers).
+- `suspect.py`: offline zero-day rule naming a suspect from behaviour (missed beacon interval, repeated probe
+  responses without the retry flag), otherwise "can't tell". Tuned on early testbed runs; so far tried against
+  `hostapd` and `airbase-ng` only. `campaign.sh` options `TOOLS` and `AIRBASE_ARGS` select attacker variants.
 - `prep_wilab1.sh`: one-time node preparation for the w-iLab.1 testbed.
 - `RUNBOOK.md`: troubleshooting and manual run commands.
 - `DEMO.md`: manual live demo script with commands, expected output, and presentation notes.

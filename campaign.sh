@@ -17,6 +17,7 @@ LONG_CONTROLS="${LONG_CONTROLS:-3}"         # long good-AP-only runs
 SHORT_SECONDS="${SHORT_SECONDS:-180}"
 LONG_SECONDS="${LONG_SECONDS:-2700}"
 OVERHEAD_SECONDS="${OVERHEAD_SECONDS:-180}" # setup + driver build per run (guess: check runs.tsv after the first runs)
+TOOLS="${TOOLS:-hostapd airbase}"            # evil AP tools to include when a new schedule is made
 PROBER="${PROBER:-}"                         # optional 4th node that probes both APs during every run
 LABEL_TAIL_SECONDS="${LABEL_TAIL_SECONDS:-15}" # evil AP off at the end of attack runs, for ground truth (label_runs.py)
 MAX_MINUTES="${MAX_MINUTES:-0}"             # do not start a run that would end after this budget; 0 = no limit
@@ -31,6 +32,9 @@ for VAR in REPEATS CONTROLS LONG_CONTROLS SHORT_SECONDS LONG_SECONDS OVERHEAD_SE
     case "${!VAR}" in
         ''|*[!0-9]*) echo "[-] $VAR must be a non-negative integer."; exit 1 ;;
     esac
+done
+for TOOL in $TOOLS; do
+    case "$TOOL" in hostapd|airbase) ;; *) echo "[-] TOOLS may only list hostapd and airbase."; exit 1 ;; esac
 done
 # CAPTURE_SECONDS=0 would leave the detector running forever.
 [ "$SHORT_SECONDS" -gt 0 ] && [ "$LONG_SECONDS" -gt 0 ] || { echo "[-] SHORT_SECONDS and LONG_SECONDS must be above 0."; exit 1; }
@@ -50,7 +54,7 @@ if [ ! -s "$SCHEDULE" ]; then
     BLOCKS=$((REPEATS > 0 ? REPEATS : 1))
     {
         for ORDER in good_first evil_first simultaneous; do
-            for TOOL in hostapd airbase; do
+            for TOOL in $TOOLS; do
                 for ((r = 0; r < REPEATS; r++)); do echo "$r attack 1 $ORDER $TOOL $SHORT_SECONDS"; done
             done
         done
